@@ -15,6 +15,15 @@
   }
   *{box-sizing:border-box;}
   body{margin:0;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:13px;}
+  /* Hide all background content until login completes */
+  body.auth-locked > header.topbar,
+  body.auth-locked > nav.nav-bar,
+  body.auth-locked > main.container{display:none !important;}
+  #loginModal.auth-lock-modal{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%) !important;}
+  .toast-box{position:fixed;bottom:18px;right:18px;z-index:2000;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.3);border-left:4px solid #16a34a;max-width:360px;font-size:12px;display:none;}
+  .toast-box.show{display:block;animation:fadeIn .2s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
   .topbar{background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);}
   .brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
   .brand h1{margin:0;font-size:17px;letter-spacing:.3px;}
@@ -148,7 +157,7 @@
   }
 </style>
 </head>
-<body>
+<body class="auth-locked">
 
 <header class="topbar">
   <div class="brand">
@@ -166,7 +175,8 @@
     <button class="btn btn-danger btn-sm" id="resetAlertBtn" style="display:none;" onclick="openAdminResetModal()">🔔 Reset Alerts (<span id="resetAlertCnt">0</span>)</button>
     <button class="btn btn-sm" style="background:#0ea5e9;" onclick="openChatModal()">💬 Staff Chat</button>
     <button class="btn btn-warn btn-sm" onclick="checkBirthdaysPopup(true)">🎂 Birthdays</button>
-    <button class="btn btn-outline btn-sm" onclick="openLoginModal()" id="activeUserBadge">👤 Admin</button>
+    <button class="btn btn-outline btn-sm" onclick="openLoginModal(false)" id="activeUserBadge">👤 Login</button>
+    <button class="btn btn-danger btn-sm" id="topLogoffBtn" onclick="logoutCurrentUser()" title="Logoff current session">🚪 Logoff</button>
     <button class="btn btn-success btn-sm" onclick="downloadBackup()">⬇ Backup</button>
   </div>
 </header>
@@ -219,6 +229,7 @@
   <section id="view-manual" class="view"></section>
 </main>
 
+<div id="appToast" class="toast-box"></div>
 <style id="print-page-style"></style>
 <div id="print-root"></div>
 
@@ -386,9 +397,9 @@
     <div class="modal-head"><h3 id="cc_modalTitle">Client Details, Geo-Fence &amp; Fixed Strength</h3><button class="btn btn-outline btn-sm" onclick="closeMod('clientCredModal')">✕</button></div>
     <form onsubmit="saveClientCred(event)">
       <input type="hidden" id="cc_id"><input type="hidden" id="cc_oldName">
-      <div class="form-grid"><div class="field"><label>Company Name *</label><input id="cc_name" required></div><div class="field"><label>Firm *</label><select id="cc_firmId"></select></div><div class="field"><label>LIN</label><input id="cc_lin"></div><div class="field"><label>Contact Person</label><input id="cc_contactPerson"></div><div class="field"><label>Mobile / WA</label><input id="cc_contactPhone"></div><div class="field"><label>GSTIN</label><input id="cc_gstin"></div><div class="field"><label>PAN</label><input id="cc_pan"></div><div class="field"><label>CIN</label><input id="cc_cin"></div><div class="field" style="grid-column:span 2;"><label>Address</label><input id="cc_address"></div><div class="field"><label>PO No.</label><input id="cc_poNo"></div><div class="field"><label>PO Date</label><input id="cc_poDate"></div><div class="field"><label>PO Validity</label><input id="cc_poValidity"></div><div class="field"><label>Inv Prefix</label><input id="cc_invPrefix" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Next Seq</label><input type="number" id="cc_invNextSeq" min="1" value="1" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Pad</label><input type="number" id="cc_invPad" min="1" max="6" value="2" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Preview</label><div class="hint-box" style="margin:0;padding:6px;"><code id="cc_invPreview">INV-01</code></div></div><div class="field"><label>CGST %</label><input type="number" step="0.01" id="cc_cgst" value="9"></div><div class="field"><label>SGST %</label><input type="number" step="0.01" id="cc_sgst" value="9"></div><div class="field"><label>IGST %</label><input type="number" step="0.01" id="cc_igst" value="0"></div></div>
+      <div class="form-grid"><div class="field"><label>Company Name *</label><input id="cc_name" required></div><div class="field"><label>Short Site Name (Roster)</label><input id="cc_shortName" placeholder="e.g. LINDE"></div><div class="field"><label>Firm *</label><select id="cc_firmId"></select></div><div class="field"><label>LIN</label><input id="cc_lin"></div><div class="field"><label>Contact Person</label><input id="cc_contactPerson"></div><div class="field"><label>Mobile / WA</label><input id="cc_contactPhone"></div><div class="field"><label>GSTIN</label><input id="cc_gstin"></div><div class="field"><label>PAN</label><input id="cc_pan"></div><div class="field"><label>CIN</label><input id="cc_cin"></div><div class="field" style="grid-column:span 2;"><label>Address</label><input id="cc_address"></div><div class="field"><label>PO No.</label><input id="cc_poNo"></div><div class="field"><label>PO Date</label><input id="cc_poDate"></div><div class="field"><label>PO Validity</label><input id="cc_poValidity"></div><div class="field"><label>Inv Prefix</label><input id="cc_invPrefix" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Next Seq</label><input type="number" id="cc_invNextSeq" min="1" value="1" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Pad</label><input type="number" id="cc_invPad" min="1" max="6" value="2" oninput="updateClientSeriesPreview()"></div><div class="field"><label>Preview</label><div class="hint-box" style="margin:0;padding:6px;"><code id="cc_invPreview">INV-01</code></div></div><div class="field"><label>CGST %</label><input type="number" step="0.01" id="cc_cgst" value="9"></div><div class="field"><label>SGST %</label><input type="number" step="0.01" id="cc_sgst" value="9"></div><div class="field"><label>IGST %</label><input type="number" step="0.01" id="cc_igst" value="0"></div></div>
       <div class="hint-box" style="margin-top:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>📍 Site Geo-Fencing</strong><button type="button" class="btn btn-warn btn-sm" onclick="captureSiteGeoLocation()">📍 Capture Current GPS</button></div><div class="form-grid"><div class="field"><label>Latitude</label><input type="number" step="any" id="cc_lat"></div><div class="field"><label>Longitude</label><input type="number" step="any" id="cc_lng"></div><div class="field"><label>Radius (m)</label><input type="number" id="cc_radius" value="150"></div></div></div>
-      <div style="margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>🛡️ Fixed Shift Strength (Total: <span id="cc_totalFixedStrength">0</span>/Day)</strong><button type="button" class="btn btn-sm" onclick="addModalShiftStrengthRow()">+ Add Shift</button></div><div class="table-wrap"><table><thead><tr><th>Shift</th><th>Desig</th><th>Guards/Day</th><th>Mode</th><th>Rate</th><th>Mat</th><th>HSN</th><th>Del</th></tr></thead><tbody id="cc_shiftStrengthBody"></tbody></table></div></div>
+      <div style="margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>🛡️ Fixed Shift Strength / Tender Shifts (Total: <span id="cc_totalFixedStrength">0</span>/Day)</strong><button type="button" class="btn btn-sm" onclick="addModalShiftStrengthRow()">+ Add Shift</button></div><div class="table-wrap"><table><thead><tr><th>Shift Name &amp; Time</th><th>Desig</th><th>Guards/Day</th><th>Mode</th><th>Rate</th><th>Mat</th><th>HSN</th><th>Del</th></tr></thead><tbody id="cc_shiftStrengthBody"></tbody></table></div></div>
       <div style="margin-top:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>🤝 Deal Rates</strong><button type="button" class="btn btn-success btn-sm" onclick="addModalDealRateRow()">+ Add Deal</button></div><div class="table-wrap"><table><thead><tr><th>Desc</th><th>Mat</th><th>HSN</th><th>Mode</th><th>Qty</th><th>Rate</th><th>Del</th></tr></thead><tbody id="cc_dealRatesBody"></tbody></table></div></div>
       <div style="margin-top:14px;text-align:right;"><button type="button" class="btn btn-outline" onclick="closeMod('clientCredModal')">Cancel</button> <button type="submit" class="btn btn-success">💾 Save Client</button></div>
     </form>
@@ -401,11 +412,17 @@
 
 <div class="modal" id="loginModal">
   <div class="modal-card" style="max-width:440px;">
-    <div class="modal-head"><h3>🔐 Staff Login &amp; Password Reset</h3><button class="btn btn-outline btn-sm" id="loginCloseBtn" onclick="closeMod('loginModal')">✕</button></div>
+    <div class="modal-head">
+      <div>
+        <h3 style="margin:0;">🛡️ TeamPay Pro ERP — Secure Login</h3>
+        <small style="color:var(--muted);">Login required before accessing system</small>
+      </div>
+      <button class="btn btn-outline btn-sm" id="loginCloseBtn" onclick="closeMod('loginModal')">✕</button>
+    </div>
     <form onsubmit="submitLogin(event)">
-      <div class="field" style="margin-bottom:10px;"><label>Username *</label><input id="lg_user" required placeholder="admin / power / att1 / so1 / guard1"></div>
-      <div class="field" style="margin-bottom:12px;"><label>Password / PIN *</label><input type="password" id="lg_pass" required></div>
-      <div class="hint-box" style="font-size:11px;">Super Admin: <code>admin</code> / <code>admin123</code> | Power User: <code>power</code> / <code>power123</code></div>
+      <div class="field" style="margin-bottom:10px;"><label>Username *</label><input id="lg_user" required placeholder="Enter your username" autocomplete="username"></div>
+      <div class="field" style="margin-bottom:12px;"><label>Password / PIN *</label><input type="password" id="lg_pass" required autocomplete="current-password"></div>
+      <div class="hint-box" style="font-size:11px;">Use the username and password assigned to your account. If you forgot your password, use “Forgot?” to request a reset.</div>
       <div style="display:flex;gap:8px;"><button type="submit" class="btn btn-success" style="flex:1;justify-content:center;">🔓 Login</button><button type="button" class="btn btn-warn btn-sm" onclick="const b=$('lg_forgotBox');b.style.display=b.style.display==='none'?'block':'none';">🔑 Forgot?</button></div>
     </form>
     <div id="lg_forgotBox" style="display:none;margin-top:12px;padding:10px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;">
@@ -449,7 +466,7 @@ const MODULE_LABELS = {
   payroll:'Salary & Payroll', advances:'Advances (Form C)', training:'Training', forms:'4 Forms (A-D)',
   payslips:'Salary Slips', idcards:'ID Cards', letters:'Letters & F&F', invoices:'Invoices & GST',
   stock:'Security Stock', expenses:'Expenses & Claims', tasks:'Reminders & Tasks', tenders:'Tenders & Follow-Up',
-  directory:'Directory', clients:'Clients & Firms', history:'Activity Logs', settings:'Settings & Users', manual:'Role Manual'
+  directory:'Directory', clients:'Clients & Firms', history:'Activity & Session Logs', settings:'Settings & Users', manual:'Role Manual'
 };
 const ROLE_PRESETS = {
   'Super Admin': [...ALL_MODULE_KEYS],
@@ -468,6 +485,13 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmtINR=n=>'₹'+Math.round(Number(n||0)).toLocaleString('en-IN');
 const fmtINR2=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+let toastTimer=null;
+function showToast(html,ms=4500){
+  const el=$('appToast');if(!el)return;
+  el.innerHTML=html; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
 
 function numberToWordsINR(num){
   num=Math.round(Number(num||0));
@@ -538,33 +562,34 @@ const DEFAULT_FORM_HEADERS={
 };
 
 function normalizeCompanyObj(c,defaultFirmId){
-  return {id:c.id||'c_'+Date.now(),name:c.name||'',defaultFirmId:c.defaultFirmId||defaultFirmId||'firm1',lin:c.lin||'',contactPerson:c.contactPerson||'',contactPhone:c.contactPhone||'',gstin:c.gstin||'',pan:c.pan||'',cin:c.cin||'',address:c.address||'',poNo:c.poNo||'',poDate:c.poDate||'',poValidity:c.poValidity||'',invPrefix:c.invPrefix||'',invNextSeq:Number(c.invNextSeq||1),invPad:Number(c.invPad||2),defaultCgst:c.defaultCgst!==undefined?Number(c.defaultCgst):9,defaultSgst:c.defaultSgst!==undefined?Number(c.defaultSgst):9,defaultIgst:c.defaultIgst!==undefined?Number(c.defaultIgst):0,siteLat:c.siteLat||'',siteLng:c.siteLng||'',siteRadius:Number(c.siteRadius||150),dealRates:Array.isArray(c.dealRates)?c.dealRates:[]};
+  return {id:c.id||'c_'+Date.now(),name:c.name||'',shortName:c.shortName||'',defaultFirmId:c.defaultFirmId||defaultFirmId||'firm1',lin:c.lin||'',contactPerson:c.contactPerson||'',contactPhone:c.contactPhone||'',gstin:c.gstin||'',pan:c.pan||'',cin:c.cin||'',address:c.address||'',poNo:c.poNo||'',poDate:c.poDate||'',poValidity:c.poValidity||'',invPrefix:c.invPrefix||'',invNextSeq:Number(c.invNextSeq||1),invPad:Number(c.invPad||2),defaultCgst:c.defaultCgst!==undefined?Number(c.defaultCgst):9,defaultSgst:c.defaultSgst!==undefined?Number(c.defaultSgst):9,defaultIgst:c.defaultIgst!==undefined?Number(c.defaultIgst):0,siteLat:c.siteLat||'',siteLng:c.siteLng||'',siteRadius:Number(c.siteRadius||150),dealRates:Array.isArray(c.dealRates)?c.dealRates:[]};
 }
 function formatFirmBankDetail(f){return[f.bankName,f.bankAc?`A/c: ${f.bankAc}`:'',f.ifsc?`IFSC: ${f.ifsc}`:'',f.branch].filter(Boolean).join(', ');}
 function migrateFirmsBankFields(firms){return(firms||[]).map(f=>({...f,bankDetail:f.bankDetail||formatFirmBankDetail(f)}));}
 
 function DEFAULT_USERS(){
   return [
-    {id:'u_admin',username:'admin',password:'admin123',fullName:'Super Admin',role:'Super Admin',isSuperAdmin:true,isAdmin:true,isPowerUser:true,canViewArchivedEmps:true,canApproveRequests:true,allowDirectManualAtt:true,allowedModules:[...ALL_MODULE_KEYS]},
-    {id:'u_power',username:'power',password:'power123',fullName:'Power User (Manager)',role:'Power User',isSuperAdmin:false,isAdmin:true,isPowerUser:true,canViewArchivedEmps:true,canApproveRequests:true,allowDirectManualAtt:true,allowedModules:[...ALL_MODULE_KEYS]},
-    {id:'u_manual',username:'att1',password:'1234',fullName:'Attendance Operator',role:'Manual Attendance',isSuperAdmin:false,isAdmin:false,isPowerUser:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:true,allowedModules:[...ROLE_PRESETS['Manual Attendance']]},
-    {id:'u_so',username:'so1',password:'1234',fullName:'Mahesh Patel (SO)',role:'Security Officer (SO)',isSuperAdmin:false,isAdmin:false,isPowerUser:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:true,allowedModules:[...ROLE_PRESETS['Security Officer (SO)']]},
-    {id:'u_guard',username:'guard1',password:'1234',fullName:'Ramesh Tiwari',role:'Guard',isSuperAdmin:false,isAdmin:false,isPowerUser:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:false,allowedModules:[...ROLE_PRESETS['Guard']],empId:'e1'}
+    {id:'u_admin',username:'admin',password:'admin123',fullName:'Super Admin',role:'Super Admin',isSuperAdmin:true,isAdmin:true,isPowerUser:true,allowLogin:true,canViewLoginSessions:true,canViewArchivedEmps:true,canApproveRequests:true,allowDirectManualAtt:true,allowedModules:[...ALL_MODULE_KEYS]},
+    {id:'u_power',username:'power',password:'power123',fullName:'Power User (Manager)',role:'Power User',isSuperAdmin:false,isAdmin:true,isPowerUser:true,allowLogin:true,canViewLoginSessions:true,canViewArchivedEmps:true,canApproveRequests:true,allowDirectManualAtt:true,allowedModules:[...ALL_MODULE_KEYS]},
+    {id:'u_manual',username:'att1',password:'1234',fullName:'Attendance Operator',role:'Manual Attendance',isSuperAdmin:false,isAdmin:false,isPowerUser:false,allowLogin:true,canViewLoginSessions:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:true,allowedModules:[...ROLE_PRESETS['Manual Attendance']]},
+    {id:'u_so',username:'so1',password:'1234',fullName:'Mahesh Patel (SO)',role:'Security Officer (SO)',isSuperAdmin:false,isAdmin:false,isPowerUser:false,allowLogin:true,canViewLoginSessions:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:true,allowedModules:[...ROLE_PRESETS['Security Officer (SO)']]},
+    {id:'u_guard',username:'guard1',password:'1234',fullName:'Ramesh Tiwari',role:'Guard',isSuperAdmin:false,isAdmin:false,isPowerUser:false,allowLogin:true,canViewLoginSessions:false,canViewArchivedEmps:false,canApproveRequests:false,allowDirectManualAtt:false,allowedModules:[...ROLE_PRESETS['Guard']],empId:'e1'}
   ];
 }
 
 function DEFAULT_STATE(){
   const ym=new Date().toISOString().slice(0,7), td=new Date().toISOString().slice(0,10);
   return {
-    settings:{companyName:'Shiv Services & Transporting Company',ownerName:'Director',linNo:'LIN-23001122',companyPhone:'6266884909',ownerWhatsapp:'6266884909',companyAddress:'Bina, Dist. Sagar (M.P.) - 470113',idValidity:'Dec 2027',pfPercent:12,esicPercent:0.75,woPaid:true,leavePaid:true,logoData:'',signData:'',requireLogin:false,autoBackupEnabled:true,autoBackupHours:24,autoBackupAutoDownload:false,lastAutoBackupTs:0,firebaseEnabled:false,firebaseProjectId:'',firebaseApiKey:'',firebaseSyncRoom:'teampay_main'},
+    settings:{companyName:'Shiv Services & Transporting Company',ownerName:'Director',linNo:'LIN-23001122',companyPhone:'6266884909',ownerWhatsapp:'6266884909',companyAddress:'Bina, Dist. Sagar (M.P.) - 470113',idValidity:'Dec 2027',pfPercent:12,esicPercent:0.75,woPaid:true,leavePaid:true,logoData:'',signData:'',requireLogin:true,loginGateMigrated:true,autoBackupEnabled:true,autoBackupDailyTime:'18:00',autoBackupHours:24,autoBackupAutoDownload:true,lastAutoBackupTs:0,lastAutoBackupKey:'',firebaseEnabled:false,firebaseProjectId:'',firebaseApiKey:'',firebaseSyncRoom:'teampay_main'},
     users:DEFAULT_USERS(),
+    loginSessions:[],
     passwordResetRequests:[],
     chatMessages:[{id:'cm1',ts:new Date().toLocaleString('en-IN'),from:'Super Admin',fromUser:'admin',to:'ALL',text:'Welcome to TeamPay Pro Internal Staff Chat!'}],
     firms:DEFAULT_FIRMS(),
-    companies:[normalizeCompanyObj({id:'c1',name:'Linde India Limited',defaultFirmId:'firm1',lin:'LIN-889900',contactPerson:'Site Admin',contactPhone:'9876543210',gstin:'23AAACB2528H1Z6',pan:'AAACB2528H',address:'Bina Refinery, Sagar (M.P.)',poNo:'9300829885',poDate:'18-Nov-2026',poValidity:'31-Mar-2027',invPrefix:'Linde/SS/',invNextSeq:3,invPad:2,siteLat:24.1812,siteLng:78.2034,siteRadius:200,dealRates:[{desc:'Security Services',matCode:'00010',hsn:'998529',mode:'Monthly',qty:3,rate:35515}]},'firm1')],
+    companies:[normalizeCompanyObj({id:'c1',name:'Linde India Limited',shortName:'LINDE',defaultFirmId:'firm1',lin:'LIN-889900',contactPerson:'Site Admin',contactPhone:'9876543210',gstin:'23AAACB2528H1Z6',pan:'AAACB2528H',address:'Bina Refinery, Sagar (M.P.)',poNo:'9300829885',poDate:'18-Nov-2026',poValidity:'31-Mar-2027',invPrefix:'Linde/SS/',invNextSeq:3,invPad:2,siteLat:24.1812,siteLng:78.2034,siteRadius:200,dealRates:[{desc:'Security Services',matCode:'00010',hsn:'998529',mode:'Monthly',qty:3,rate:35515}]},'firm1')],
     employees:[
-      {id:'e1',company:'Linde India Limited',empCode:'SS001',gatePassId:'GP-101',name:'Ramesh',surname:'Tiwari',gender:'Male',father:'Suresh Tiwari',dob:'1992-'+td.slice(5),doj:'2024-01-10',desig:'Security Guard',dept:'Main Gate',supervisor:'Mahesh Patel (SO)',shift:'Shift A',phone:'9811112222',blood:'O+',aadhaar:'1234-5678-9012',bankAc:'330011223344',bankName:'SBI',ifsc:'SBIN0001234',address:'Bina, MP',permAddress:'Sagar, MP',serviceBook:'SB-01',idMark:'Mole on cheek',doe:'',exitReason:'',payMode:'monthly',basic:14000,da:1000,hra:1500,allowance:500,dailyRate:600,dailyAllow:0,otRate:90,pt:0,pfApply:true,esicApply:true,photo:'',issuedLetters:[],archived:false},
-      {id:'e2',company:'Linde India Limited',empCode:'SS002',gatePassId:'GP-102',name:'Mahesh',surname:'Patel',gender:'Male',father:'Ramlal Patel',dob:'1990-08-20',doj:'2024-03-01',desig:'Security Officer (SO)',dept:'Control Room',supervisor:'Main Branch',shift:'General',phone:'9822223333',blood:'B+',aadhaar:'2234-5678-9013',bankAc:'440011223355',bankName:'HDFC',ifsc:'HDFC0001234',address:'Bina, MP',permAddress:'Damoh, MP',serviceBook:'SB-02',idMark:'Scar on hand',doe:'',exitReason:'',payMode:'daily',basic:18000,da:0,hra:0,allowance:0,dailyRate:750,dailyAllow:0,otRate:120,pt:200,pfApply:true,esicApply:false,photo:'',issuedLetters:[],archived:false}
+      {id:'e1',company:'Linde India Limited',empCode:'SS001',gatePassId:'GP-101',name:'Ramesh',surname:'Tiwari',gender:'Male',father:'Suresh Tiwari',dob:'1992-'+td.slice(5),doj:'2024-01-10',desig:'Security Guard',dept:'Main Gate',supervisor:'Mahesh Patel (SO)',shift:'Shift A (06:00-14:00)',phone:'9811112222',blood:'O+',aadhaar:'1234-5678-9012',bankAc:'330011223344',bankName:'SBI',ifsc:'SBIN0001234',address:'Bina, MP',permAddress:'Sagar, MP',serviceBook:'SB-01',idMark:'Mole on cheek',doe:'',exitReason:'',payMode:'monthly',basic:14000,da:1000,hra:1500,allowance:500,dailyRate:600,dailyAllow:0,otRate:90,pt:0,pfApply:true,esicApply:true,photo:'',issuedLetters:[],archived:false},
+      {id:'e2',company:'Linde India Limited',empCode:'SS002',gatePassId:'GP-102',name:'Mahesh',surname:'Patel',gender:'Male',father:'Ramlal Patel',dob:'1990-08-20',doj:'2024-03-01',desig:'Security Officer (SO)',dept:'Control Room',supervisor:'Main Branch',shift:'Shift B (14:00-22:00)',phone:'9822223333',blood:'B+',aadhaar:'2234-5678-9013',bankAc:'440011223355',bankName:'HDFC',ifsc:'HDFC0001234',address:'Bina, MP',permAddress:'Damoh, MP',serviceBook:'SB-02',idMark:'Scar on hand',doe:'',exitReason:'',payMode:'daily',basic:18000,da:0,hra:0,allowance:0,dailyRate:750,dailyAllow:0,otRate:120,pt:200,pfApply:true,esicApply:false,photo:'',issuedLetters:[],archived:false}
     ],
     attendance:{},
     attendanceMeta:{},
@@ -609,7 +634,8 @@ let db=(function loadDB(){
     const df=p.firms[0]?.id||'firm1';
     p.companies=(p.companies||[]).map(c=>normalizeCompanyObj(c,df));
     if(!p.users||!p.users.length)p.users=DEFAULT_USERS();
-    p.users=p.users.map(u=>({...u,isSuperAdmin:!!(u.isSuperAdmin||u.username==='admin'),isPowerUser:!!(u.isPowerUser||u.role==='Power User'||u.isSuperAdmin||u.username==='admin')}));
+    p.users=p.users.map(u=>({...u,allowLogin:u.allowLogin!==false,isSuperAdmin:!!(u.isSuperAdmin||u.username==='admin'),isPowerUser:!!(u.isPowerUser||u.role==='Power User'||u.isSuperAdmin||u.username==='admin'),canViewLoginSessions:!!(u.canViewLoginSessions||u.isPowerUser||u.role==='Power User'||u.isSuperAdmin||u.username==='admin')}));
+    if(!p.loginSessions)p.loginSessions=[];
     if(!p.passwordResetRequests)p.passwordResetRequests=[];
     if(!p.chatMessages)p.chatMessages=[];
     if(!p.shiftStrengths)p.shiftStrengths=DEFAULT_SHIFT_STRENGTHS();
@@ -637,6 +663,10 @@ let db=(function loadDB(){
     if(!p.recoveries)p.recoveries=[];
     if(!p.payrollOverrides)p.payrollOverrides={};
     if(!p.attendance)p.attendance={};
+    if(!p.settings)p.settings=DEFAULT_STATE().settings;
+    if(!p.settings.loginGateMigrated){p.settings.requireLogin=true;p.settings.loginGateMigrated=true;}
+    if(!p.settings.autoBackupDailyTime)p.settings.autoBackupDailyTime='18:00';
+    if(p.settings.autoBackupAutoDownload===undefined)p.settings.autoBackupAutoDownload=true;
     return p;
   }catch{return DEFAULT_STATE();}
 })();
@@ -644,7 +674,7 @@ let db=(function loadDB(){
 let currentView='dashboard', activeStatutoryTab='A', activeLetterTab='offer', activeInvTab='create';
 let slipFromMonth='', slipToMonth='', slipOrder='month', slipPerPage='1', selectedSlipEmpIds=new Set();
 let idCardFirmId='AUTO', idCardSide='front', idCardShowClient=true, selectedIdEmpIds=new Set();
-let invSearchQuery='', invLedgerFilter='ALL', histCatFilter='ALL', histSearchQuery='';
+let invSearchQuery='', invLedgerFilter='ALL', histCatFilter='ALL', histSearchQuery='', histSubTab='sessions';
 let selectedAttDate=new Date().toISOString().slice(0,10), attSearchQuery='', attViewMode='daily', attUnlockEdit=false;
 let attMultiClients=new Set(), attRoleFilter='ALL', officeRoleFilter='ALL';
 let liveGeoState={lat:null,lng:null,acc:null,err:''}, tempAttPhoto='', attCamStream=null;
@@ -709,6 +739,16 @@ function getSelectedMonth(){return $('globalMonth')?.value||new Date().toISOStri
 function getSelectedCompanyName(){return $('globalCompanyFilter')?.value||'ALL';}
 function getCompanyNames(){return(db.companies||[]).map(c=>c.name);}
 function getCompanyByName(n){return(db.companies||[]).find(c=>c.name===n)||null;}
+function getShortSiteName(name){
+  const s=String(name||'').trim();if(!s)return '-';
+  const co=getCompanyByName(s);
+  if(co&&co.shortName&&co.shortName.trim())return co.shortName.trim();
+  const cleaned=s.replace(/\b(m\/s\.?|pvt\.?|private|ltd\.?|limited|india|company|co\.?|services|industries|enterprises)\b/gi,'').replace(/\s+/g,' ').trim();
+  const words=(cleaned||s).split(' ').filter(Boolean);
+  if(words.length===1)return words[0].slice(0,8).toUpperCase();
+  if(words[0].length<=7)return words[0].toUpperCase();
+  return words.map(w=>w[0]).join('').toUpperCase().slice(0,6);
+}
 function getFirmById(id){return(db.firms||[]).find(f=>f.id===id)||null;}
 function getFirmForCompany(n){const c=getCompanyByName(n);return c?getFirmById(c.defaultFirmId):(db.firms[0]||null);}
 function getActiveEmployees(){return(db.employees||[]).filter(e=>!e.archived);}
@@ -745,15 +785,17 @@ function updateLiveWatch(){
   el.textContent=`🕒 ${dt} | ${tm}`;
 }
 
-/* =========================================================
-   AUTH, SUPER ADMIN, POWER USER & PASSWORD RESET ALERTS
-   ========================================================= */
 let currentUser=(function(){
   try{const s=sessionStorage.getItem('teampay_user');if(s){const parsed=JSON.parse(s);if(parsed&&parsed.username)return parsed;}}catch{}
-  return (db.users&&db.users[0])||DEFAULT_USERS()[0];
+  return null;
 })();
+if(!currentUser && db.settings.requireLogin===false){
+  currentUser=(db.users&&db.users[0])||DEFAULT_USERS()[0];
+}
+
 function hasSuperAdminRights(u=currentUser){return !!(u&&(u.isSuperAdmin||u.username==='admin'));}
 function hasPowerRights(u=currentUser){return !!(u&&(u.isSuperAdmin||u.isAdmin||u.isPowerUser||u.role==='Power User'||u.role==='Super Admin'));}
+function canViewLoginSessions(u=currentUser){return !!(hasPowerRights(u)||(u&&u.canViewLoginSessions));}
 function canApproveRequests(u=currentUser){return !!(hasPowerRights(u)||(u&&u.canApproveRequests));}
 function canViewArchivedEmps(u=currentUser){return !!(hasPowerRights(u)||(u&&u.canViewArchivedEmps));}
 function canMarkDirectManualAtt(u=currentUser){return !!(hasPowerRights(u)||(u&&(u.allowDirectManualAtt||['Manual Attendance','HR','Duty Roster','Security Officer (SO)'].includes(u.role))));}
@@ -768,8 +810,9 @@ function userHasAccess(viewKey){
 function applyRoleAccess(){
   const badge=$('activeUserBadge');
   if(badge&&currentUser)badge.textContent=`👤 ${currentUser.fullName} (${currentUser.role})`;
+  else if(badge)badge.textContent='👤 Login';
   document.querySelectorAll('#mainNavBar .nav-btn').forEach(btn=>{btn.style.display=userHasAccess(btn.dataset.view)?'inline-flex':'none';});
-  if(!userHasAccess(currentView)){currentView=ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'manual';}
+  if(currentUser&&!userHasAccess(currentView)){currentView=ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'manual';}
   updateResetAlertBadge();
 }
 function updateResetAlertBadge(){
@@ -779,23 +822,133 @@ function updateResetAlertBadge(){
   if(hasPowerRights(currentUser)&&pend.length>0){btn.style.display='inline-flex';cntEl.textContent=pend.length;}
   else btn.style.display='none';
 }
+
+function enforceAuthGate(){
+  const needsLogin=(db.settings.requireLogin!==false)&&!sessionStorage.getItem('teampay_user');
+  if(needsLogin||!currentUser){
+    document.body.classList.add('auth-locked');
+    openLoginModal(true);
+    return true;
+  }
+  document.body.classList.remove('auth-locked');
+  return false;
+}
+
 function openLoginModal(force=false){
   if($('lg_user'))$('lg_user').value='';
   if($('lg_pass'))$('lg_pass').value='';
   if($('lg_forgotBox'))$('lg_forgotBox').style.display='none';
   if($('loginCloseBtn'))$('loginCloseBtn').style.display=force?'none':'inline-flex';
-  $('loginModal')?.classList.add('open');
+  const m=$('loginModal');
+  if(m){
+    m.classList.toggle('auth-lock-modal',!!force);
+    m.classList.add('open');
+  }
 }
+
+function recordLoginSession(u){
+  if(!db.loginSessions)db.loginSessions=[];
+  const sid='ses_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const nowStr=new Date().toLocaleString('en-IN');
+  const dev=/Mobile|Android|iPhone/i.test(navigator.userAgent)?'Mobile':'Desktop PC';
+  db.loginSessions.unshift({
+    id:sid, userId:u.id, username:u.username, fullName:u.fullName, role:u.role,
+    loginTime:nowStr, loginTs:Date.now(), lastActive:nowStr, logoutTime:'', status:'Active', device:dev
+  });
+  if(db.loginSessions.length>300)db.loginSessions.length=300;
+  sessionStorage.setItem('teampay_session_id',sid);
+  logActivity('Login/Session','User Logged In',`${u.username} (${u.role}) via ${dev}`);
+}
+
+function updateActiveSessionHeartbeat(){
+  if(!currentUser)return;
+  const sid=sessionStorage.getItem('teampay_session_id');
+  const freshUser=(db.users||[]).find(x=>x.id===currentUser.id);
+  if(freshUser&&freshUser.allowLogin===false){
+    alert('⛔ Your account has been logged off / disabled by Power User or Super Admin.');
+    logoutCurrentUser(true);
+    return;
+  }
+  if(sid&&db.loginSessions){
+    const ses=db.loginSessions.find(s=>s.id===sid);
+    if(ses&&ses.status!=='Active'){
+      alert(`⛔ Session ended (${ses.status}). Please login again.`);
+      logoutCurrentUser(true);
+      return;
+    }
+    if(ses){ses.lastActive=new Date().toLocaleTimeString('en-IN');saveState();}
+  }
+}
+
 function submitLogin(ev){
   ev.preventDefault();
   const u=($('lg_user')?.value||'').trim(), p=$('lg_pass')?.value||'';
   if(!db.users||!db.users.length)db.users=DEFAULT_USERS();
   const found=db.users.find(x=>String(x.username||'').toLowerCase()===u.toLowerCase()&&String(x.password||'')===p);
   if(!found)return alert('❌ Invalid Username or Password! Agar password bhul gaye hain toh "Forgot?" dabayein.');
-  currentUser=found; sessionStorage.setItem('teampay_user',JSON.stringify(found)); closeMod('loginModal'); applyRoleAccess();
+  if(found.allowLogin===false)return alert('🚫 Your login access is currently Logged Off / Disabled by Power User or Admin!');
+  const prevSid=sessionStorage.getItem('teampay_session_id');
+  if(prevSid&&db.loginSessions){const ps=db.loginSessions.find(s=>s.id===prevSid&&s.status==='Active');if(ps){ps.status='Logged Off';ps.logoutTime=new Date().toLocaleString('en-IN');}}
+
+  currentUser=found;
+  sessionStorage.setItem('teampay_user',JSON.stringify(found));
+  recordLoginSession(found);
+  saveState();
+
+  document.body.classList.remove('auth-locked');
+  const m=$('loginModal');if(m)m.classList.remove('auth-lock-modal');
+  closeMod('loginModal');
+  applyRoleAccess();
   switchView(ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'dashboard');
+  setTimeout(()=>checkBirthdaysPopup(false),500);
   if(hasPowerRights(found)&&(db.passwordResetRequests||[]).some(r=>r.status==='Pending'))setTimeout(openAdminResetModal,300);
 }
+
+function logoutCurrentUser(silent=false){
+  if(!silent&&currentUser&&!confirm(`Logoff "${currentUser.fullName}"?`))return;
+  const sid=sessionStorage.getItem('teampay_session_id');
+  if(sid&&db.loginSessions){
+    const ses=db.loginSessions.find(s=>s.id===sid&&s.status==='Active');
+    if(ses){ses.status='Logged Off';ses.logoutTime=new Date().toLocaleString('en-IN');}
+  }
+  if(currentUser)logActivity('Login/Session','User Logged Off',`${currentUser.username} (${currentUser.role})`);
+  saveState();
+  sessionStorage.removeItem('teampay_user');
+  sessionStorage.removeItem('teampay_session_id');
+  currentUser=null;
+  applyRoleAccess();
+  document.body.classList.add('auth-locked');
+  openLoginModal(true);
+}
+
+function forceLogoffSession(sid){
+  if(!canViewLoginSessions())return alert('⛔ Power User / Super Admin rights required!');
+  const ses=(db.loginSessions||[]).find(s=>s.id===sid);
+  if(!ses)return;
+  const tu=(db.users||[]).find(u=>u.id===ses.userId);
+  if(tu&&tu.isSuperAdmin&&!hasSuperAdminRights())return alert('⛔ Cannot force-logoff Super Admin!');
+  ses.status='Force Logged Off';
+  ses.logoutTime=new Date().toLocaleString('en-IN');
+  logActivity('Login/Session','Force Logoff',`${ses.username} by ${currentUser?.fullName||'Power User'}`);
+  saveState();
+  if(sid===sessionStorage.getItem('teampay_session_id')){logoutCurrentUser(true);return;}
+  renderCurrentView();
+}
+
+function toggleUserLoginAccess(uid){
+  if(!canViewLoginSessions())return alert('⛔ Power User / Super Admin rights required!');
+  const u=(db.users||[]).find(x=>x.id===uid);
+  if(!u)return;
+  if(u.isSuperAdmin)return alert('⛔ Super Admin cannot be disabled!');
+  u.allowLogin=(u.allowLogin===false);
+  if(!u.allowLogin){
+    (db.loginSessions||[]).forEach(s=>{if(s.userId===u.id&&s.status==='Active'){s.status='Force Logged Off (Disabled)';s.logoutTime=new Date().toLocaleString('en-IN');}});
+  }
+  logActivity('Login/Session',u.allowLogin?'Login Enabled':'Login Disabled / Logged Off',u.username);
+  saveState();
+  renderCurrentView();
+}
+
 function submitPasswordResetRequest(){
   const uname=($('lg_fpUser')?.value||'').trim(), reason=($('lg_fpReason')?.value||'').trim();
   if(!uname)return alert('Kripya apna Username dalein!');
@@ -828,6 +981,7 @@ function dismissResetRequest(reqId){db.passwordResetRequests=(db.passwordResetRe
 
 function sendBirthdayWA(empId){const e=db.employees.find(x=>x.id===empId);if(e)openWhatsAppAlert(e.phone||'',`🎂 Happy Birthday ${e.name}! Wishing you great health from ${db.settings.companyName}.`);}
 function checkBirthdaysPopup(force=false){
+  if(document.body.classList.contains('auth-locked'))return;
   const td=new Date(), mmdd=`${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`, key='bday_shown_'+td.toISOString().slice(0,10);
   const todayBdays=getActiveEmployees().filter(e=>e.dob&&e.dob.slice(5)===mmdd);
   if(!force&&(!todayBdays.length||sessionStorage.getItem(key)))return;
@@ -838,12 +992,37 @@ function checkBirthdaysPopup(force=false){
 }
 
 function getAutoBackups(){try{return JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY)||'[]');}catch{return[];}}
-function createAutoBackupSnapshot(manual=false){
-  const list=getAutoBackups(); list.unshift({id:'ab_'+Date.now(),ts:new Date().toLocaleString('en-IN'),iso:new Date().toISOString(),data:JSON.stringify(db)});
-  if(list.length>5)list.length=5; localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify(list)); db.settings.lastAutoBackupTs=Date.now(); saveState();
-  if(db.settings.autoBackupAutoDownload&&!manual){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download=`TeamPayPro_AutoBackup_${new Date().toISOString().slice(0,10)}.json`;a.click();}
+function createAutoBackupSnapshot(manual=false,tag=''){
+  const list=getAutoBackups();
+  list.unshift({id:'ab_'+Date.now(),ts:new Date().toLocaleString('en-IN'),iso:new Date().toISOString(),data:JSON.stringify(db)});
+  if(list.length>5)list.length=5;
+  localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify(list));
+  db.settings.lastAutoBackupTs=Date.now();
+  saveState();
+  if(db.settings.autoBackupAutoDownload&&!manual){
+    const dt=new Date().toISOString().slice(0,10);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+    a.download=`TeamPayPro_DailyAutoBackup_${dt}${tag?'_'+tag:''}.json`;
+    a.click();
+    showToast(`💾 <strong>Daily Auto-Backup Downloaded!</strong><br><small>Time: ${esc(db.settings.autoBackupDailyTime||'18:00')}</small>`);
+  }
 }
-function runAutoBackupCheck(){if(!db.settings.autoBackupEnabled)return;const hrs=Math.max(1,Number(db.settings.autoBackupHours||24));if(Date.now()-Number(db.settings.lastAutoBackupTs||0)>=hrs*3600*1000)createAutoBackupSnapshot(false);}
+function runAutoBackupCheck(){
+  if(!db.settings||db.settings.autoBackupEnabled===false)return;
+  if(document.body.classList.contains('auth-locked'))return;
+  const now=new Date();
+  const todayISO=now.toISOString().slice(0,10);
+  const nowHHMM=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const targetTime=db.settings.autoBackupDailyTime||'18:00';
+  const runKey=`${todayISO}@${targetTime}`;
+  if(nowHHMM>=targetTime && db.settings.lastAutoBackupKey!==runKey){
+    db.settings.lastAutoBackupKey=runKey;
+    createAutoBackupSnapshot(false,targetTime.replace(':',''));
+    logActivity('Settings','Daily Auto-Backup',`Scheduled ${targetTime}`);
+    saveState();
+  }
+}
 
 function switchView(v){
   if(!userHasAccess(v)){alert('⛔ Is module ka access aapko nahi diya gaya hai!');return;}
@@ -853,6 +1032,7 @@ function switchView(v){
   refreshCompanyFilter(); updateMonthBadge(); renderCurrentView();
 }
 function renderCurrentView(){
+  if(document.body.classList.contains('auth-locked'))return;
   const map={dashboard:renderDashboard,employees:renderEmployees,attendance:renderAttendance,roster:renderRosterView,payroll:renderPayroll,advances:renderAdvances,training:renderTrainingView,forms:renderFormsView,payslips:renderPayslips,idcards:renderIdCards,letters:renderLettersView,invoices:renderInvoicesView,stock:renderStockView,expenses:renderExpensesView,tasks:renderTasksView,tenders:renderTendersView,directory:renderDirectoryView,clients:renderClientsView,history:renderHistoryView,settings:renderSettings,manual:renderManualView};
   if(map[currentView])map[currentView]();
 }
@@ -862,7 +1042,6 @@ function getClientMarkedStatsOnDate(coName,isoDate,excludeEmpId=null){
   getActiveEmployees().filter(e=>e.company===coName&&e.id!==excludeEmpId).forEach(e=>{const code=(db.attendance[ym]&&db.attendance[ym][e.id]&&db.attendance[ym][e.id][day])||'';if(code){markedCount++;if(code==='P')presentUnits+=1;else if(code==='HD')presentUnits+=0.5;}});
   return{presentUnits,markedCount};
 }
-
 /* =========================================================
    MODULE 1: DASHBOARD + APPROVALS + MULTI-MODULE REPORT CENTER
    ========================================================= */
@@ -885,6 +1064,7 @@ function renderDashboard(){
   const dueTasks=(db.tasks||[]).filter(t=>t.status!=='Completed'&&(t.remindDate||t.dueDate)<=td);
   const pendReset=(db.passwordResetRequests||[]).filter(r=>r.status==='Pending'), pendLeaves=(db.leaveRequests||[]).filter(l=>l.status!=='Approved'&&l.status!=='Rejected');
   const pendRegs=(db.regularisationRequests||[]).filter(r=>r.status==='Pending'), pendClaims=(db.expenseClaims||[]).filter(c=>c.status==='Pending');
+  const activeSessionsCount=(db.loginSessions||[]).filter(s=>s.status==='Active').length;
 
   const empIds=new Set(emps.map(e=>e.id)); let advTotal=0, advRecovered=0, advPending=0;
   (db.recoveries||[]).filter(r=>empIds.has(r.empId)).forEach(raw=>{const r=normalizeRecovery(raw),pr=getRecoveryProgress(r,ym);advTotal+=r.amount;advRecovered+=pr.deductedAmt;advPending+=pr.remaining;});
@@ -902,7 +1082,11 @@ function renderDashboard(){
   $('view-dashboard').innerHTML=`
     <div class="firm-hero">
       <div><div style="font-size:11px;text-transform:uppercase;color:#bfdbfe;font-weight:700;">Main Establishment</div><h2 style="margin:2px 0 4px;font-size:21px;">🏛️ ${esc(mainFirm.name)}</h2><div style="font-size:12px;color:#dbeafe;">${esc(mainFirm.address||db.settings.companyAddress)} | GSTIN: <strong>${esc(mainFirm.gstin||'-')}</strong> | LIN: <strong>${esc(getActiveLIN())}</strong></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="badge" style="background:rgba(255,255,255,.2);color:#fff;padding:5px 10px;">📅 ${fmtMonthTitle(ym)} (${daysInM}d)</span><button class="btn btn-success" onclick="exportMultiModuleCustomReport()">📊 Full Excel Report</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        ${canViewLoginSessions()?`<button class="btn btn-sm" style="background:rgba(255,255,255,.2);" onclick="histSubTab='sessions';switchView('history')">🟢 Active Logins: ${activeSessionsCount}</button>`:''}
+        <span class="badge" style="background:rgba(255,255,255,.2);color:#fff;padding:5px 10px;">📅 ${fmtMonthTitle(ym)} (${daysInM}d)</span>
+        <button class="btn btn-success" onclick="exportMultiModuleCustomReport()">📊 Full Excel Report</button>
+      </div>
     </div>
     ${(hasPowerRights()&&pendReset.length)||dueTasks.length||geoAlerts.length||pendLeaves.length||pendRegs.length||pendClaims.length?`
     <div class="alert-box"><strong>🔔 Live Operations, Manager Approvals &amp; Alerts:</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
@@ -1029,13 +1213,40 @@ async function startEmpCamera(){if(!navigator.mediaDevices||!navigator.mediaDevi
 function captureEmpCamera(){const v=$('em_camVideo');if(!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=260;c.height=Math.round(260*(v.videoHeight/v.videoWidth));c.getContext('2d').drawImage(v,0,0,c.width,c.height);tempEmpPhoto=c.toDataURL('image/jpeg',0.88);$('em_photoPrev').innerHTML=`<img src="${tempEmpPhoto}" style="max-height:65px;margin-top:6px;">`;stopEmpCamera();}
 function stopEmpCamera(){if(empCamStream){empCamStream.getTracks().forEach(t=>t.stop());empCamStream=null;}if($('em_camWrap'))$('em_camWrap').style.display='none';}
 function saveEmpModal(ev){ev.preventDefault();stopEmpCamera();const id=$('em_id').value,obj={company:$('em_company').value,empCode:$('em_empCode').value.trim(),gatePassId:$('em_gatePassId').value.trim(),name:$('em_name').value.trim(),surname:$('em_surname').value.trim(),gender:$('em_gender').value,father:$('em_father').value.trim(),dob:$('em_dob').value,doj:$('em_doj').value,desig:$('em_desig').value.trim(),dept:$('em_dept').value.trim(),supervisor:$('em_supervisor').value.trim(),shift:$('em_shift').value.trim(),phone:$('em_phone').value.trim(),blood:$('em_blood').value.trim(),aadhaar:$('em_aadhaar').value.trim(),bankAc:$('em_bankAc').value.trim(),bankName:$('em_bankName').value.trim(),ifsc:$('em_ifsc').value.trim(),serviceBook:$('em_serviceBook').value.trim(),idMark:$('em_idMark').value.trim(),doe:$('em_doe').value,exitReason:$('em_exitReason').value.trim(),address:$('em_address').value.trim(),permAddress:$('em_permAddress').value.trim(),payMode:$('em_payMode').value,basic:Number($('em_basic').value||0),da:Number($('em_da').value||0),hra:Number($('em_hra').value||0),allowance:Number($('em_allowance').value||0),dailyRate:Number($('em_dailyRate').value||0),dailyAllow:Number($('em_dailyAllow').value||0),otRate:Number($('em_otRate').value||0),pt:Number($('em_pt').value||0),pfApply:$('em_pfApply').checked,esicApply:$('em_esicApply').checked,photo:tempEmpPhoto};if(id)Object.assign(db.employees.find(x=>x.id===id),obj);else db.employees.push({id:'e'+Date.now(),issuedLetters:[],archived:false,...obj});saveState();closeMod('empModal');renderEmployees();}
-function downloadEmpTemplateCSV(){exportCSV([['Company','EmpCode','GatePassID','Name','Surname','Gender','Father','DOB','DOJ','Desig','Dept','SupervisorSO','Shift','Phone','Blood','Aadhaar','BankAc','BankName','IFSC','PayMode','Basic','DA','HRA','Allowance','DailyRate','OTRate'],['Linde India Limited','SS010','GP-110','Vikram','Singh','Male','Mohan Singh','1993-04-10','2026-01-01','Security Guard','Main Gate','Mahesh Patel','Shift A','9800011223','B+','1234-1234-1234','5566778899','SBI','SBIN0001234','monthly','14000','0','1500','500','600','90']],'Employee_Template.csv');}
+function downloadEmpTemplateCSV(){exportCSV([['Company','EmpCode','GatePassID','Name','Surname','Gender','Father','DOB','DOJ','Desig','Dept','SupervisorSO','Shift','Phone','Blood','Aadhaar','BankAc','BankName','IFSC','PayMode','Basic','DA','HRA','Allowance','DailyRate','OTRate'],['Linde India Limited','SS010','GP-110','Vikram','Singh','Male','Mohan Singh','1993-04-10','2026-01-01','Security Guard','Main Gate','Mahesh Patel','Shift A (06:00-14:00)','9800011223','B+','1234-1234-1234','5566778899','SBI','SBIN0001234','monthly','14000','0','1500','500','600','90']],'Employee_Template.csv');}
 function exportEmployeesCSV(){const rows=[['Company','EmpCode','GatePassID','Name','Surname','Gender','Father','DOB','DOJ','Desig','Dept','SupervisorSO','Shift','Phone','Blood','Aadhaar','BankAc','BankName','IFSC','PayMode','Basic','DA','HRA','Allowance','DailyRate','OTRate']];getFilteredEmployees().forEach(e=>rows.push([e.company,e.empCode,e.gatePassId||'',e.name,e.surname||'',e.gender||'',e.father||'',e.dob||'',e.doj||'',e.desig,e.dept||'',e.supervisor||'',e.shift||'',e.phone||'',e.blood||'',e.aadhaar||'',e.bankAc||'',e.bankName||'',e.ifsc||'',e.payMode||'monthly',e.basic||0,e.da||0,e.hra||0,e.allowance||0,e.dailyRate||0,e.otRate||0]));exportCSV(rows,`Active_Employees_${new Date().toISOString().slice(0,10)}.csv`);}
 function importEmployeesCSV(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{const ls=e.target.result.split(/\r?\n/).filter(l=>l.trim());let add=0;for(let i=1;i<ls.length;i++){const c=parseCSVLine(ls[i]);if(!c[1]&&!c[3])continue;db.employees.push({id:'e'+Date.now()+'_'+i,company:c[0]||getCompanyNames()[0]||'',empCode:c[1]||('SS'+i),gatePassId:c[2]||'',name:c[3]||'',surname:c[4]||'',gender:c[5]||'Male',father:c[6]||'',dob:c[7]||'',doj:c[8]||'',desig:c[9]||'Security Guard',dept:c[10]||'',supervisor:c[11]||'',shift:c[12]||'',phone:c[13]||'',blood:c[14]||'',aadhaar:c[15]||'',bankAc:c[16]||'',bankName:c[17]||'',ifsc:c[18]||'',payMode:c[19]||'monthly',basic:Number(c[20]||14000),da:Number(c[21]||0),hra:Number(c[22]||0),allowance:Number(c[23]||0),dailyRate:Number(c[24]||600),dailyAllow:0,otRate:Number(c[25]||90),pt:0,pfApply:true,esicApply:true,photo:'',issuedLetters:[],archived:false});add++;}saveState();renderEmployees();alert(`Imported ${add}!`);};r.readAsText(f);}
 
 /* =========================================================
-   MODULE 3: LIVE GPS + MULTI-CLIENT MANUAL + OFFICE + REGULARISATION
+   MODULE 3: LIVE GPS + MULTI-CLIENT MANUAL + DEDUCTIONS PREVIEW
    ========================================================= */
+function getEmpDeductionBreakdownHTML(emp,isoDate){
+  const ym=(isoDate||getSelectedMonth()).slice(0,7);
+  const p=computePayroll(emp,ym);
+  const advBal=getPendingAdvanceBalanceBeforeMonth(emp.id,addMonthsYM(ym,1)).pending;
+  const parts=[];
+  if(p.pf>0)parts.push(`PF:${fmtINR(p.pf)}`);
+  if(p.esic>0)parts.push(`ESIC:${fmtINR(p.esic)}`);
+  if(p.pt>0)parts.push(`PT:${fmtINR(p.pt)}`);
+  if(p.advance>0)parts.push(`Adv(C):${fmtINR(p.advance)}`);
+  if(p.trainingDed>0)parts.push(`Train:${fmtINR(p.trainingDed)}`);
+  if(p.otherDed>0)parts.push(`Other:${fmtINR(p.otherDed)}`);
+  return {
+    totalDed:p.totalDed,
+    advBal,
+    summaryText:parts.join(' | ')||'No Deductions',
+    html:`<div><strong style="color:${p.totalDed>0?'var(--d)':'var(--s)'};">Ded: ${fmtINR(p.totalDed)}</strong>${advBal>0?` <span class="badge badge-amber">Adv Bal:${fmtINR(advBal)}</span>`:''}</div><small style="color:#475569;">${esc(parts.join(', ')||'PF/ESIC/Adv: ₹0')}</small>`
+  };
+}
+function updateMobGuardDeductionPreview(){
+  const box=$('mob_dedPreviewBox'), eid=$('mob_empId')?.value;
+  if(!box||!eid)return;
+  const emp=db.employees.find(x=>x.id===eid);
+  if(!emp){box.innerHTML='';return;}
+  const d=getEmpDeductionBreakdownHTML(emp,selectedAttDate);
+  box.innerHTML=`<strong>💰 Deductions (${esc(formatYMShort(selectedAttDate.slice(0,7)))}):</strong> Total <strong style="color:var(--d);">${fmtINR(d.totalDed)}</strong> <small>(${esc(d.summaryText)})</small>${d.advBal>0?` | <span class="badge badge-amber">Pending Adv Bal: ${fmtINR(d.advBal)}</span>`:''}`;
+}
+
 function getAttMeta(ym,empId,day){return(db.attendanceMeta&&db.attendanceMeta[ym]&&db.attendanceMeta[ym][empId]&&db.attendanceMeta[ym][empId][day])||{dutyType:'Regular',relieverSite:''};}
 function setAttMeta(empId,isoDate,field,val){
   const[y,m,d]=isoDate.split('-'), ym=`${y}-${m}`, day=Number(d);
@@ -1064,7 +1275,16 @@ function setAttendanceMark(empId,isoDate,newCode,extraMeta=null,bypassLock=false
   saveState(); return true;
 }
 function markManualAtt(empId,code){
-  if(setAttendanceMark(empId,selectedAttDate,code,{markedBy:`${currentUser?.fullName||'Staff'} (Manual)`,timestamp:new Date().toLocaleTimeString('en-IN')}))renderAttendance();
+  if(setAttendanceMark(empId,selectedAttDate,code,{markedBy:`${currentUser?.fullName||'Staff'} (Manual)`,timestamp:new Date().toLocaleTimeString('en-IN')})){
+    if(code==='P'||code==='HD'){
+      const emp=db.employees.find(x=>x.id===empId);
+      if(emp){
+        const ded=getEmpDeductionBreakdownHTML(emp,selectedAttDate);
+        showToast(`✅ <strong>${esc(emp.name)}</strong> marked <strong>${code}</strong><br>💰 Deductions: <strong>${fmtINR(ded.totalDed)}</strong> <small>(${esc(ded.summaryText)})</small>`);
+      }
+    }
+    renderAttendance();
+  }
 }
 function sendLiveAttWA(empId){
   const e=db.employees.find(x=>x.id===empId);if(!e)return;
@@ -1090,6 +1310,10 @@ function submitMobileGeoAttendance(code){
   }
   const extra={markedBy:isProxy?`${soName} (SO Proxy)`:(currentUser?.fullName||emp.name),isProxy:!!isProxy,proxyReason:isProxy?proxyReason:'',timestamp:new Date().toLocaleTimeString('en-IN'),photo:tempAttPhoto||'',gps:gpsObj};
   if(!setAttendanceMark(emp.id,selectedAttDate,code,extra))return;
+  if(code==='P'||code==='HD'){
+    const ded=getEmpDeductionBreakdownHTML(emp,selectedAttDate);
+    showToast(`✅ <strong>${esc(emp.name)}</strong> marked <strong>${code}</strong><br>💰 Deductions: <strong>${fmtINR(ded.totalDed)}</strong> <small>(${esc(ded.summaryText)})</small>`);
+  }
   tempAttPhoto=''; renderAttendance();
   if(gpsObj&&!gpsObj.insideFence&&confirm('🚨 Outside Geo-Fence! WhatsApp Alert bhejein?'))sendLiveAttWA(emp.id);
 }
@@ -1114,8 +1338,8 @@ function renderAttendance(){
     const[ay,am,ad]=selectedAttDate.split('-'), aym=`${ay}-${am}`, aday=Number(ad), directOK=canMarkDirectManualAtt();
     bodyHtml=`
       <div class="hint-box"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><strong>🏢 Multi-Client &amp; Role-Wise Manual Attendance (No Reason):</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><select onchange="attRoleFilter=this.value;renderAttendance()" style="width:auto;"><option value="ALL">All Roles</option>${roles.map(r=>`<option value="${esc(r)}" ${attRoleFilter===r?'selected':''}>${esc(r)}</option>`).join('')}</select><button class="btn btn-outline btn-sm" onclick="getCompanyNames().forEach(c=>attMultiClients.add(c));renderAttendance()">All Clients</button><button class="btn btn-outline btn-sm" onclick="attMultiClients.clear();renderAttendance()">Clear</button><button class="btn btn-success btn-sm" onclick="bulkMarkListedPresent()">⚡ Bulk Mark Listed P (${emps.length})</button></div></div><div class="chk-box-list" style="margin-top:0;">${coNames.map(c=>`<label class="chk-pill"><input type="checkbox" data-co="${esc(c)}" ${attMultiClients.has(c)?'checked':''} onchange="if(this.checked)attMultiClients.add(this.dataset.co);else attMultiClients.delete(this.dataset.co);renderAttendance()"> <strong>${esc(c)}</strong></label>`).join('')}</div></div>
-      <div class="table-wrap"><table><thead><tr><th>Sl</th><th>Code</th><th>Name &amp; Role</th><th>Client</th><th>Duty / Reliever</th><th>Status (${esc(selectedAttDate)})</th><th>Manual Mark &amp; Regularise</th></tr></thead><tbody>
-        ${emps.map((e,i)=>{const cur=(db.attendance[aym]&&db.attendance[aym][e.id]&&db.attendance[aym][e.id][aday])||'',meta=getAttMeta(aym,e.id,aday),locked=(!!cur&&!attUnlockEdit)||!directOK;const btns=['P','A','WO','L','HD'].map(code=>`<button class="att-cell-btn ${cur===code?'att-'+code:''}" ${locked?'disabled style="opacity:.45;"':''} onclick="markManualAtt('${e.id}','${code}')">${code}</button>`).join(' ');return`<tr><td>${i+1}</td><td><strong>${esc(e.empCode)}</strong></td><td>${esc(e.name)} ${esc(e.surname||'')}<br><small>${esc(e.desig)}</small></td><td><strong style="color:#dc2626;">${esc(e.company)}</strong></td><td><select style="padding:3px;font-size:11px;" onchange="setAttMeta('${e.id}','${selectedAttDate}','dutyType',this.value)"><option value="Regular" ${meta.dutyType!=='Reliever'?'selected':''}>Regular</option><option value="Reliever" ${meta.dutyType==='Reliever'?'selected':''}>🔄 Reliever</option></select>${meta.dutyType==='Reliever'?`<select style="padding:3px;font-size:11px;margin-top:2px;" onchange="setAttMeta('${e.id}','${selectedAttDate}','relieverSite',this.value)"><option value="">-- Site --</option>${coNames.map(cn=>`<option value="${esc(cn)}" ${meta.relieverSite===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`:''}</td><td>${cur?`<span class="badge ${cur==='P'?'badge-green':cur==='A'?'badge-red':'badge-amber'}">${cur}</span>`:'-'}</td><td style="white-space:nowrap;">${btns} <button class="btn btn-warn btn-sm" onclick="openRegulariseModal('${e.id}','${selectedAttDate}')">📝 Regularise</button></td></tr>`;}).join('')||'<tr><td colspan="7">No employees.</td></tr>'}
+      <div class="table-wrap"><table><thead><tr><th>Sl</th><th>Code</th><th>Name &amp; Role</th><th>Client</th><th>Duty / Reliever</th><th>💰 Monthly Deductions</th><th>Status (${esc(selectedAttDate)})</th><th>Manual Mark &amp; Regularise</th></tr></thead><tbody>
+        ${emps.map((e,i)=>{const cur=(db.attendance[aym]&&db.attendance[aym][e.id]&&db.attendance[aym][e.id][aday])||'',meta=getAttMeta(aym,e.id,aday),locked=(!!cur&&!attUnlockEdit)||!directOK,ded=getEmpDeductionBreakdownHTML(e,selectedAttDate);const btns=['P','A','WO','L','HD'].map(code=>`<button class="att-cell-btn ${cur===code?'att-'+code:''}" ${locked?'disabled style="opacity:.45;"':''} onclick="markManualAtt('${e.id}','${code}')">${code}</button>`).join(' ');return`<tr><td>${i+1}</td><td><strong>${esc(e.empCode)}</strong></td><td>${esc(e.name)} ${esc(e.surname||'')}<br><small>${esc(e.desig)}</small></td><td><strong style="color:#dc2626;">${esc(e.company)}</strong></td><td><select style="padding:3px;font-size:11px;" onchange="setAttMeta('${e.id}','${selectedAttDate}','dutyType',this.value)"><option value="Regular" ${meta.dutyType!=='Reliever'?'selected':''}>Regular</option><option value="Reliever" ${meta.dutyType==='Reliever'?'selected':''}>🔄 Reliever</option></select>${meta.dutyType==='Reliever'?`<select style="padding:3px;font-size:11px;margin-top:2px;" onchange="setAttMeta('${e.id}','${selectedAttDate}','relieverSite',this.value)"><option value="">-- Site --</option>${coNames.map(cn=>`<option value="${esc(cn)}" ${meta.relieverSite===cn?'selected':''}>${esc(cn)}</option>`).join('')}</select>`:''}</td><td>${ded.html}</td><td>${cur?`<span class="badge ${cur==='P'?'badge-green':cur==='A'?'badge-red':'badge-amber'}">${cur}</span>`:'-'}</td><td style="white-space:nowrap;">${btns} <button class="btn btn-warn btn-sm" onclick="openRegulariseModal('${e.id}','${selectedAttDate}')">📝 Regularise</button></td></tr>`;}).join('')||'<tr><td colspan="8">No employees.</td></tr>'}
       </tbody></table></div>`;
   }else if(attViewMode==='office'){
     const users=(db.users||[]).filter(u=>officeRoleFilter==='ALL'||u.role===officeRoleFilter), uRoles=[...new Set((db.users||[]).map(u=>u.role))], dayRec=(db.officeAttendance&&db.officeAttendance[selectedAttDate])||{};
@@ -1125,12 +1349,12 @@ function renderAttendance(){
     let gpsHtml='<small>Click "📍 Get Live GPS" first.</small>';
     if(liveGeoState.err)gpsHtml=`<span class="badge badge-red">${esc(liveGeoState.err)}</span>`;
     else if(liveGeoState.lat){let ft='<span class="badge badge-amber">Site GPS Not Set</span>';if(selCo&&selCo.siteLat&&selCo.siteLng){const dM=haversineMeters(liveGeoState.lat,liveGeoState.lng,Number(selCo.siteLat),Number(selCo.siteLng));ft=dM<=Number(selCo.siteRadius||150)?`<span class="badge badge-green">✅ Inside (${dM}m)</span>`:`<span class="badge badge-red">🚨 OUTSIDE (${dM}m)</span>`;}gpsHtml=`${ft} <span class="badge">${liveGeoState.lat.toFixed(5)}, ${liveGeoState.lng.toFixed(5)}</span> <a href="https://maps.google.com/?q=${liveGeoState.lat},${liveGeoState.lng}" target="_blank" class="btn btn-outline btn-sm">🗺️ Map</a>`;}
-    bodyHtml=`<div class="deal-panel"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong>📱 Mobile GPS &amp; SO Proxy Attendance</strong><div><button type="button" class="btn btn-warn btn-sm" onclick="captureLiveGeoForAttendance()">📍 Get Live GPS</button> <button type="button" class="btn btn-sm" onclick="startAttCamera()">📷 Selfie</button></div></div><div style="margin-bottom:8px;">${gpsHtml}</div><div id="att_camWrap" style="display:none;background:#0f172a;padding:8px;border-radius:8px;text-align:center;margin-bottom:8px;"><video id="att_camVideo" autoplay playsinline style="width:220px;height:165px;"></video><br><button type="button" class="btn btn-success btn-sm" onclick="captureAttCamera()">📸</button> <button type="button" class="btn btn-danger btn-sm" onclick="stopAttCamera()">✕</button></div>${tempAttPhoto?`<img src="${tempAttPhoto}" style="height:55px;margin-bottom:8px;">`:''}<div class="form-grid"><div class="field"><label>Guard *</label><select id="mob_empId">${emps.map(e=>`<option value="${e.id}" ${defaultEmp&&e.id===defaultEmp.id?'selected':''}>${esc(e.empCode)} — ${esc(e.name)} (${esc(e.company)})</option>`).join('')}</select></div><div class="field"><label>SO Proxy Mode</label><label class="chk-pill"><input type="checkbox" id="mob_isProxy" onchange="$('mob_proxyFields').style.display=this.checked?'grid':'none'"> 🛡️ Mark on Behalf</label></div></div><div id="mob_proxyFields" class="form-grid" style="display:none;margin-top:8px;background:#fef3c7;padding:8px;border-radius:6px;"><div class="field"><label>SO Name</label><input id="mob_soName" value="${esc(currentUser?.fullName||'SO')}"></div><div class="field" style="grid-column:span 2;"><label>Reason *</label><input id="mob_proxyReason" placeholder="Phone off / Network issue"></div></div><div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-success" onclick="submitMobileGeoAttendance('P')">✅ Present</button><button type="button" class="btn btn-warn" onclick="submitMobileGeoAttendance('HD')">½ Half Day</button><button type="button" class="btn btn-outline" onclick="submitMobileGeoAttendance('WO')">WO</button><button type="button" class="btn btn-outline" onclick="submitMobileGeoAttendance('L')">Leave</button><button type="button" class="btn btn-danger" onclick="submitMobileGeoAttendance('A')">❌ Absent</button></div></div><div class="table-wrap"><table><thead><tr><th>Emp</th><th>Site &amp; Status</th><th>Geo-Fence</th><th>Marked By</th><th>WA</th></tr></thead><tbody>${emps.map(e=>{const cur=(db.attendance[aym]&&db.attendance[aym][e.id]&&db.attendance[aym][e.id][aday])||'',mt=getAttMeta(aym,e.id,aday),g=mt.gps||{};return`<tr><td>${esc(e.empCode)} ${esc(e.name)}</td><td>${esc(e.company)} (${cur||'-'})</td><td>${g.lat?`<span class="badge ${g.insideFence?'badge-green':'badge-red'}">${g.insideFence?'Inside':'OUTSIDE'} (${g.distM??'-'}m)</span> <a href="${esc(g.mapsLink)}" target="_blank">Map</a>`:'-'}</td><td>${esc(mt.markedBy||'-')} ${mt.proxyReason?'('+esc(mt.proxyReason)+')':''}</td><td><button class="btn btn-success btn-sm" onclick="sendLiveAttWA('${e.id}')">📲 WA</button></td></tr>`;}).join('')}</tbody></table></div>`;
+    bodyHtml=`<div class="deal-panel"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong>📱 Mobile GPS &amp; SO Proxy Attendance</strong><div><button type="button" class="btn btn-warn btn-sm" onclick="captureLiveGeoForAttendance()">📍 Get Live GPS</button> <button type="button" class="btn btn-sm" onclick="startAttCamera()">📷 Selfie</button></div></div><div style="margin-bottom:8px;">${gpsHtml}</div><div id="att_camWrap" style="display:none;background:#0f172a;padding:8px;border-radius:8px;text-align:center;margin-bottom:8px;"><video id="att_camVideo" autoplay playsinline style="width:220px;height:165px;"></video><br><button type="button" class="btn btn-success btn-sm" onclick="captureAttCamera()">📸</button> <button type="button" class="btn btn-danger btn-sm" onclick="stopAttCamera()">✕</button></div>${tempAttPhoto?`<img src="${tempAttPhoto}" style="height:55px;margin-bottom:8px;">`:''}<div class="form-grid"><div class="field"><label>Guard *</label><select id="mob_empId" onchange="updateMobGuardDeductionPreview()">${emps.map(e=>`<option value="${e.id}" ${defaultEmp&&e.id===defaultEmp.id?'selected':''}>${esc(e.empCode)} — ${esc(e.name)} (${esc(e.company)})</option>`).join('')}</select></div><div class="field"><label>SO Proxy Mode</label><label class="chk-pill"><input type="checkbox" id="mob_isProxy" onchange="$('mob_proxyFields').style.display=this.checked?'grid':'none'"> 🛡️ Mark on Behalf</label></div></div><div id="mob_dedPreviewBox" class="hint-box" style="margin-top:8px;margin-bottom:0;"></div><div id="mob_proxyFields" class="form-grid" style="display:none;margin-top:8px;background:#fef3c7;padding:8px;border-radius:6px;"><div class="field"><label>SO Name</label><input id="mob_soName" value="${esc(currentUser?.fullName||'SO')}"></div><div class="field" style="grid-column:span 2;"><label>Reason *</label><input id="mob_proxyReason" placeholder="Phone off / Network issue"></div></div><div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-success" onclick="submitMobileGeoAttendance('P')">✅ Present</button><button type="button" class="btn btn-warn" onclick="submitMobileGeoAttendance('HD')">½ Half Day</button><button type="button" class="btn btn-outline" onclick="submitMobileGeoAttendance('WO')">WO</button><button type="button" class="btn btn-outline" onclick="submitMobileGeoAttendance('L')">Leave</button><button type="button" class="btn btn-danger" onclick="submitMobileGeoAttendance('A')">❌ Absent</button></div></div><div class="table-wrap"><table><thead><tr><th>Emp</th><th>Site &amp; Status</th><th>💰 Deductions</th><th>Geo-Fence</th><th>Marked By</th><th>WA</th></tr></thead><tbody>${emps.map(e=>{const cur=(db.attendance[aym]&&db.attendance[aym][e.id]&&db.attendance[aym][e.id][aday])||'',mt=getAttMeta(aym,e.id,aday),g=mt.gps||{},ded=getEmpDeductionBreakdownHTML(e,selectedAttDate);return`<tr><td>${esc(e.empCode)} ${esc(e.name)}</td><td>${esc(e.company)} (${cur||'-'})</td><td>${ded.html}</td><td>${g.lat?`<span class="badge ${g.insideFence?'badge-green':'badge-red'}">${g.insideFence?'Inside':'OUTSIDE'} (${g.distM??'-'}m)</span> <a href="${esc(g.mapsLink)}" target="_blank">Map</a>`:'-'}</td><td>${esc(mt.markedBy||'-')} ${mt.proxyReason?'('+esc(mt.proxyReason)+')':''}</td><td><button class="btn btn-success btn-sm" onclick="sendLiveAttWA('${e.id}')">📲 WA</button></td></tr>`;}).join('')}</tbody></table></div>`;
   }else if(attViewMode==='reg'){
     const regs=db.regularisationRequests||[];
     bodyHtml=`<div class="hint-box" style="display:flex;justify-content:space-between;"><span>Attendance Regularisation Requests</span><button class="btn btn-warn btn-sm" onclick="openRegulariseModal()">+ New Request</button></div><div class="table-wrap"><table><thead><tr><th>Date &amp; Emp</th><th>Old → New</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead><tbody>${regs.map(r=>{const e=db.employees.find(x=>x.id===r.empId);return`<tr><td>${esc(r.date)}<br>${esc(e?.empCode||'-')} ${esc(e?.name||'')}</td><td>${esc(r.oldStatus)} → <strong>${esc(r.newStatus)}</strong></td><td>${esc(r.reason)}</td><td><span class="badge">${esc(r.status)}</span></td><td>${r.status==='Pending'&&canApproveRequests()?`<button class="btn btn-success btn-sm" onclick="approveRegularisation('${r.id}',true)">✅ Approve</button> <button class="btn btn-danger btn-sm" onclick="approveRegularisation('${r.id}',false)">✕</button>`:esc(r.approvedBy||'-')}</td></tr>`;}).join('')||'<tr><td colspan="5">None.</td></tr>'}</tbody></table></div>`;
   }else if(attViewMode==='grid'){
-    bodyHtml=`<div class="table-wrap"><table style="font-size:11px;"><thead><tr><th>Code</th><th>Name</th>${Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('')}<th>Paid</th><th>Gross</th></tr></thead><tbody>${emps.map(e=>{const map=getAttMap(ym,e.id),p=computePayroll(e,ym);return`<tr><td>${esc(e.empCode)}</td><td style="white-space:nowrap;">${esc(e.name)}</td>${Array.from({length:days},(_,idx)=>{const d=idx+1,iso=`${ym}-${String(d).padStart(2,'0')}`,c=map[d]||'';return`<td style="padding:2px;"><select style="width:40px;padding:2px;font-size:10px;" onchange="if(!setAttendanceMark('${e.id}','${iso}',this.value)){this.value='${c}';}else{renderAttendance();}"><option value="" ${c===''?'selected':''}>-</option><option value="P" ${c==='P'?'selected':''}>P</option><option value="A" ${c==='A'?'selected':''}>A</option><option value="WO" ${c==='WO'?'selected':''}>WO</option><option value="L" ${c==='L'?'selected':''}>L</option><option value="HD" ${c==='HD'?'selected':''}>HD</option></select></td>`;}).join('')}<td>${p.paidDays}</td><td>${fmtINR(p.gross)}</td></tr>`;}).join('')}</tbody></table></div>`;
+    bodyHtml=`<div class="table-wrap"><table style="font-size:11px;"><thead><tr><th>Code</th><th>Name</th>${Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('')}<th>Paid</th><th>Ded</th><th>Gross</th></tr></thead><tbody>${emps.map(e=>{const map=getAttMap(ym,e.id),p=computePayroll(e,ym);return`<tr><td>${esc(e.empCode)}</td><td style="white-space:nowrap;">${esc(e.name)}</td>${Array.from({length:days},(_,idx)=>{const d=idx+1,iso=`${ym}-${String(d).padStart(2,'0')}`,c=map[d]||'';return`<td style="padding:2px;"><select style="width:40px;padding:2px;font-size:10px;" onchange="if(!setAttendanceMark('${e.id}','${iso}',this.value)){this.value='${c}';}else{renderAttendance();}"><option value="" ${c===''?'selected':''}>-</option><option value="P" ${c==='P'?'selected':''}>P</option><option value="A" ${c==='A'?'selected':''}>A</option><option value="WO" ${c==='WO'?'selected':''}>WO</option><option value="L" ${c==='L'?'selected':''}>L</option><option value="HD" ${c==='HD'?'selected':''}>HD</option></select></td>`;}).join('')}<td>${p.paidDays}</td><td style="color:var(--d);">${fmtINR(p.totalDed)}</td><td>${fmtINR(p.gross)}</td></tr>`;}).join('')}</tbody></table></div>`;
   }else{
     const clientName=cf!=='ALL'?cf:(coNames[0]||''), siteEmps=getActiveEmployees().filter(e=>e.company===clientName);
     const sheet=`<table class="reg-table"><thead><tr class="reg-title-row"><th colspan="${days+4}">CLIENT FULL-STRENGTH — ${esc(clientName)} (${fmtMonthTitle(ym)})</th></tr><tr class="reg-head-green"><th>Sl</th><th>Code</th><th>Name</th>${Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${siteEmps.map((e,i)=>{const m=getAttMap(ym,e.id);return`<tr><td>${i+1}</td><td>${esc(e.empCode)}</td><td>${esc(e.name)}</td>${Array.from({length:days},(_,idx)=>{const c=m[idx+1]||'';return`<td style="text-align:center;">${(c==='P'||c==='HD')?c:'P(R)'}</td>`;}).join('')}<td><strong>${days}</strong></td></tr>`;}).join('')}</tbody></table>`;
@@ -1138,13 +1362,14 @@ function renderAttendance(){
   }
 
   $('view-attendance').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><h3 style="margin:0;">📍 Live &amp; Manual Attendance</h3><input type="text" id="attSearchInp" placeholder="🔍 Search..." value="${esc(attSearchQuery)}" oninput="attSearchQuery=this.value;renderAttendance()" style="width:165px;"><input type="date" value="${esc(selectedAttDate)}" onchange="selectedAttDate=this.value;renderAttendance()" style="width:auto;"></div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${attViewMode==='daily'?'':'btn-outline'} btn-sm" onclick="attViewMode='daily';renderAttendance()">📋 Manual Multi-Client</button><button class="btn ${attViewMode==='office'?'':'btn-outline'} btn-sm" onclick="attViewMode='office';renderAttendance()">🏢 Office Staff Manual</button><button class="btn ${attViewMode==='live'?'':'btn-outline'} btn-sm" onclick="attViewMode='live';renderAttendance()">📱 Mobile GPS / SO</button><button class="btn ${attViewMode==='reg'?'':'btn-outline'} btn-sm" onclick="attViewMode='reg';renderAttendance()">📝 Regularise (${(db.regularisationRequests||[]).filter(r=>r.status==='Pending').length})</button><button class="btn ${attViewMode==='grid'?'':'btn-outline'} btn-sm" onclick="attViewMode='grid';renderAttendance()">Grid</button><button class="btn ${attViewMode==='clientFull'?'':'btn-outline'} btn-sm" onclick="attViewMode='clientFull';renderAttendance()">Client Full</button><button class="btn ${attUnlockEdit?'btn-danger':'btn-outline'} btn-sm" onclick="attUnlockEdit=!attUnlockEdit;renderAttendance()">${attUnlockEdit?'🔓 Unlock':'🔒 Lock'}</button><button class="btn btn-secondary btn-sm" onclick="exportSalaryAttendanceCSV()">⬇ Excel</button></div></div><div class="hint-box" style="display:flex;flex-wrap:wrap;gap:6px;"><strong>Strength (${esc(selectedAttDate)}):</strong> ${strengthBadges}</div>${bodyHtml}</div>`;
+  if(attViewMode==='live')updateMobGuardDeductionPreview();
   if(attSearchQuery){const inp=$('attSearchInp');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}
 }
 function bulkMarkListedPresent(){
   if(!canMarkDirectManualAtt())return alert('⛔ Direct Manual Attendance permission nahi hai!');
   const[y,m,d]=selectedAttDate.split('-'), ym=`${y}-${m}`, day=Number(d), q=attSearchQuery.trim().toLowerCase();
   const list=getActiveEmployees().filter(e=>(attMultiClients.size===0||attMultiClients.has(e.company))&&(attRoleFilter==='ALL'||e.desig===attRoleFilter)&&(!q||`${e.name} ${e.empCode} ${e.company}`.toLowerCase().includes(q)));
-  let marked=0, skippedDup=0, skippedCap=0;
+  let marked=0, skippedDup=0, skippedCap=0, totalBulkDed=0;
   list.forEach(e=>{
     const cur=(db.attendance[ym]&&db.attendance[ym][e.id]&&db.attendance[ym][e.id][day])||'';
     if(cur){skippedDup++;return;}
@@ -1152,18 +1377,17 @@ function bulkMarkListedPresent(){
     if(info.totalStrength>0){const st=getClientMarkedStatsOnDate(e.company,selectedAttDate);if(st.presentUnits+1>info.totalStrength){skippedCap++;return;}}
     if(!db.attendance[ym])db.attendance[ym]={};if(!db.attendance[ym][e.id])db.attendance[ym][e.id]={};
     if(!db.attendanceMeta[ym])db.attendanceMeta[ym]={};if(!db.attendanceMeta[ym][e.id])db.attendanceMeta[ym][e.id]={};
-    db.attendance[ym][e.id][day]='P'; db.attendanceMeta[ym][e.id][day]={dutyType:'Regular',markedBy:`${currentUser?.fullName||'Staff'} (Bulk Manual)`,timestamp:new Date().toLocaleTimeString('en-IN')}; marked++;
+    db.attendance[ym][e.id][day]='P'; db.attendanceMeta[ym][e.id][day]={dutyType:'Regular',markedBy:`${currentUser?.fullName||'Staff'} (Bulk Manual)`,timestamp:new Date().toLocaleTimeString('en-IN')};
+    totalBulkDed+=computePayroll(e,ym).totalDed;
+    marked++;
   });
-  saveState(); renderAttendance(); alert(`✅ Marked P: ${marked} | Already Marked: ${skippedDup} | Strength Full: ${skippedCap}`);
+  saveState(); renderAttendance(); alert(`✅ Marked P: ${marked} | Already Marked: ${skippedDup} | Strength Full: ${skippedCap}\n💰 Total Monthly Deductions of Marked Staff: ${fmtINR(totalBulkDed)}`);
 }
 function exportOfficeAttendanceCSV(){const rows=[['Date','User','Name','Role','Status','In','Out','Note','MarkedBy']];Object.keys(db.officeAttendance||{}).sort().forEach(dt=>{Object.keys(db.officeAttendance[dt]||{}).forEach(uid=>{const u=(db.users||[]).find(x=>x.id===uid),r=db.officeAttendance[dt][uid];rows.push([dt,u?.username||'',u?.fullName||'',u?.role||'',r.status,r.inTime||'',r.outTime||'',r.note||'',r.markedBy||'']);});});exportCSV(rows,`Office_Attendance_${new Date().toISOString().slice(0,10)}.csv`);}
-function exportSalaryAttendanceCSV(){const ym=getSelectedMonth(),days=getDaysInMonth(ym),rows=[['Site','Code','Name','PayMode','Rate',...Array.from({length:days},(_,i)=>`D${i+1}`),'PaidDays','Gross']];getFilteredEmployees().forEach(e=>{const m=getAttMap(ym,e.id),p=computePayroll(e,ym);rows.push([e.company,e.empCode,e.name,p.payMode,p.perDayBasic.toFixed(2),...Array.from({length:days},(_,i)=>m[i+1]||''),p.paidDays,p.gross]);});exportCSV(rows,`Salary_Attendance_${ym}.csv`);}
-function exportClientFullStrengthCSV(clientName){const ym=getSelectedMonth(),days=getDaysInMonth(ym),siteEmps=getActiveEmployees().filter(e=>e.company===clientName),rows=[['Client','Code','Name',...Array.from({length:days},(_,i)=>`D${i+1}`),'Total']];siteEmps.forEach(e=>{const m=getAttMap(ym,e.id);rows.push([clientName,e.empCode,e.name,...Array.from({length:days},(_,i)=>(m[i+1]==='P'||m[i+1]==='HD')?m[i+1]:'P(R)'),days]);});exportCSV(rows,`Client_FullStrength_${ym}.csv`);}
-</script>
-```
-<script>
+function exportSalaryAttendanceCSV(){const ym=getSelectedMonth(),days=getDaysInMonth(ym),rows=[['Site','Code','Name','PayMode','Rate',...Array.from({length:days},(_,i)=>`D${i+1}`),'PaidDays','Deductions','Gross']];getFilteredEmployees().forEach(e=>{const m=getAttMap(ym,e.id),p=computePayroll(e,ym);rows.push([e.company,e.empCode,e.name,p.payMode,p.perDayBasic.toFixed(2),...Array.from({length:days},(_,i)=>m[i+1]||''),p.paidDays,p.totalDed,p.gross]);});exportCSV(rows,`Salary_Attendance_${ym}.csv`);}
+ function exportClientFullStrengthCSV(clientName){const ym=getSelectedMonth(),days=getDaysInMonth(ym),siteEmps=getActiveEmployees().filter(e=>e.company===clientName),rows=[['Client','Code','Name',...Array.from({length:days},(_,i)=>`D${i+1}`),'Total']];siteEmps.forEach(e=>{const m=getAttMap(ym,e.id);rows.push([clientName,e.empCode,e.name,...Array.from({length:days},(_,i)=>(m[i+1]==='P'||m[i+1]==='HD')?m[i+1]:'P(R)'),days]);});exportCSV(rows,`Client_FullStrength_${ym}.csv`);}
 /* =========================================================
-   MODULE 4: DUTY ROSTER (AUTO-SHUFFLE, MULTI-RELIEVER, 2-LEVEL LEAVE)
+   MODULE 4: DUTY ROSTER (TENDER SHIFTS ONLY, SHIFT NAME, WO, SHORT SITE NAME, NO EMP CODE)
    ========================================================= */
 let rosterSubTab = 'setup';
 let rosterSelectedClients = new Set();
@@ -1173,15 +1397,9 @@ let rosterEditingCell = null;
 const ROSTER_WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
 function getWeekdayName(ym,day){const[y,m]=ym.split('-').map(Number);return ROSTER_WEEKDAYS[new Date(y,m-1,day).getDay()];}
-function getShiftShortCode(shift){
-  const s=String(shift||'').trim().toLowerCase();
-  if(s.includes('shift a')||s==='a')return 'A';
-  if(s.includes('shift b')||s==='b')return 'B';
-  if(s.includes('shift c')||s==='c')return 'C';
-  if(s.includes('night')||s==='n')return 'N';
-  if(s.includes('general')||s==='g')return 'G';
-  if(s.includes('reserve'))return 'RES';
-  return (shift||'S').slice(0,2).toUpperCase();
+function getTenderShiftListForClient(coName){
+  const cInfo=getClientFixedStrengthInfo(coName);
+  return [...new Set((cInfo.rows||[]).map(x=>String(x.shift||'').trim()).filter(Boolean))];
 }
 function getRosterEntry(ym,empId){return(db.roster&&db.roster[ym]&&db.roster[ym][empId])||{};}
 function ensureRosterBucket(ym,empId){
@@ -1198,13 +1416,13 @@ function saveRosterEntry(ym,empId,field,val){
   const r=ensureRosterBucket(ym,empId);
   if(field==='shift'){
     const emp=db.employees.find(x=>x.id===empId);
-    if(emp&&val!=='Reserve / Reliever'){
+    if(emp&&val){
       const cInfo=getClientFixedStrengthInfo(emp.company);
       const shiftRow=cInfo.rows.find(sr=>sr.shift===val);
       if(shiftRow){
         const sameShiftCount=getActiveEmployees().filter(x=>x.company===emp.company&&x.id!==empId&&(getRosterEntry(ym,x.id).shift||x.shift)===val).length;
         if(sameShiftCount>=Number(shiftRow.strength||0)){
-          if(!confirm(`⚠️ Shift Strength Alert!\n"${val}" ki fixed strength (${shiftRow.strength}) pehle se full hai.\nKya phir bhi assign karna hai?`)){renderRosterView();return;}
+          if(!confirm(`⚠️ Shift Strength Alert!\n"${val}" ki tender strength (${shiftRow.strength}) pehle se full hai.\nKya phir bhi assign karna hai?`)){renderRosterView();return;}
         }
       }
     }
@@ -1227,7 +1445,10 @@ function getEffectiveDayPlan(ym,emp,day){
   const iso=`${ym}-${String(day).padStart(2,'0')}`;
   const approvedLeave=(db.leaveRequests||[]).some(l=>l.empId===emp.id&&l.status==='Approved'&&iso>=l.fromDate&&iso<=l.toDate);
   const isWo=ov?(ov.type==='WO'):(isAutoWo||approvedLeave);
-  const baseShift=(ov&&ov.shift)||r.shift||emp.shift||'Shift A';
+  const tenderShifts=getTenderShiftListForClient(emp.company);
+  const fallbackShift=tenderShifts[0]||emp.shift||'Shift A';
+  const rawShift=(ov&&ov.shift)||r.shift||emp.shift||fallbackShift;
+  const baseShift=(tenderShifts.length&&!tenderShifts.includes(rawShift))?tenderShifts[0]:rawShift;
   if(isWo){
     const relId=(ov&&ov.relieverId!==undefined)?ov.relieverId:(getGuardRelieverList(r)[0]||'');
     return {status:approvedLeave?'LEAVE':'WO',shift:baseShift,relieverId:relId,isOverride:!!ov};
@@ -1249,7 +1470,7 @@ function getRelieverScheduleMap(ym){
         ensure(emp.id,d).ownWo=true;
         if(plan.relieverId){
           const r=getRosterEntry(ym,emp.id);
-          ensure(plan.relieverId,d).duties.push({forEmpId:emp.id,forEmpCode:emp.empCode,forEmpName:`${emp.name} ${emp.surname||''}`.trim(),clientName:emp.company,shift:plan.shift,post:r.post||emp.dept||'Main Gate'});
+          ensure(plan.relieverId,d).duties.push({forEmpId:emp.id,forEmpName:`${emp.name} ${emp.surname||''}`.trim(),clientName:emp.company,shift:plan.shift,post:r.post||emp.dept||'Main Gate'});
         }
       }
     }
@@ -1261,7 +1482,7 @@ function isRelieverFreeOnDay(schedMap,relId,day,allowOwnWo=false,ignoreForEmpId=
   if(!slot)return {ok:true,reason:'Free'};
   if(slot.ownWo&&!allowOwnWo)return {ok:false,reason:'Own WO'};
   const otherDuties=slot.duties.filter(x=>x.forEmpId!==ignoreForEmpId);
-  if(otherDuties.length>0)return {ok:false,reason:`Booked: ${otherDuties[0].clientName} (${otherDuties[0].forEmpCode})`};
+  if(otherDuties.length>0)return {ok:false,reason:`Booked: ${getShortSiteName(otherDuties[0].clientName)}`};
   return {ok:true,reason:'Free'};
 }
 function syncRosterSelectedClientsWithGlobal(){
@@ -1278,7 +1499,7 @@ function autoShuffleClientShifts(){
   targets.forEach(coName=>{
     const cInfo=getClientFixedStrengthInfo(coName), cEmps=getActiveEmployees().filter(e=>e.company===coName);
     if(!cEmps.length)return;
-    if(!cInfo.rows.length){details.push(`${coName}: No fixed shift strength set`);return;}
+    if(!cInfo.rows.length){details.push(`${getShortSiteName(coName)}: No tender shift strength set`);return;}
     const slots=[];
     cInfo.rows.forEach(sr=>{for(let i=0;i<Number(sr.strength||0);i++)slots.push(sr.shift);});
     const bucket=ensureRosterBucket(ym,null), prevOff=Number(bucket['_shuffleOffset_'+coName]||0), newOff=(prevOff+1)%cEmps.length;
@@ -1287,9 +1508,9 @@ function autoShuffleClientShifts(){
     rotated.forEach((emp,idx)=>{
       const r=ensureRosterBucket(ym,emp.id);
       if(idx<slots.length){r.shift=slots[idx];r.role='Regular';emp.shift=slots[idx];}
-      else{r.shift='Reserve / Reliever';r.role='Reliever';emp.shift='Reserve / Reliever';}
+      else{r.shift=cInfo.rows[0].shift;r.role='Reliever';emp.shift=cInfo.rows[0].shift;}
     });
-    details.push(`${coName}: ${Math.min(cEmps.length,slots.length)}/${slots.length} Fixed Shifts Filled${cEmps.length>slots.length?`, ${cEmps.length-slots.length} Reserve/Reliever`:''}`);
+    details.push(`${getShortSiteName(coName)}: ${Math.min(cEmps.length,slots.length)}/${slots.length} Tender Shifts Filled${cEmps.length>slots.length?`, ${cEmps.length-slots.length} Reliever`:''}`);
   });
   logActivity('Roster','Auto-Shuffled Shifts',details.join(' | '));
   saveState(); renderRosterView();
@@ -1301,8 +1522,8 @@ function renderRosterView(){
   const ym=getSelectedMonth(), days=getDaysInMonth(ym), allCos=getCompanyNames(), emps=getRosterTargetEmployees(), allEmps=getActiveEmployees();
   const visIds=new Set(emps.map(e=>e.id)); rosterSelectedEmpIds=new Set([...rosterSelectedEmpIds].filter(id=>visIds.has(id)));
   const schedMap=getRelieverScheduleMap(ym), pendLeaves=(db.leaveRequests||[]).filter(l=>l.status!=='Approved'&&l.status!=='Rejected').length;
-  const scopedCss=`<style>.ros-cal-cell{min-width:34px;text-align:center;font-size:10.5px;padding:3px 2px !important;cursor:pointer;line-height:1.2;}.ros-cal-cell:hover{outline:2px solid #2563eb;}.ros-duty{background:#f8fafc;color:#334155;}.ros-wo-ok{background:#fef3c7;color:#92400e;font-weight:700;}.ros-wo-miss{background:#fee2e2;color:#991b1b;font-weight:700;}.ros-rel-duty{background:#dbeafe;color:#1e40af;font-weight:800;}.ros-clash{background:#dc2626 !important;color:#fff !important;font-weight:800;}</style>`;
-  const multiClientBar=`<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;"><strong>🏢 Multi-Company Roster (${rosterSelectedClients.size}/${allCos.length} Clients):</strong><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="rosterSelectedClients=new Set(getCompanyNames());renderRosterView()">Select All</button><button class="btn btn-outline btn-sm" onclick="rosterSelectedClients.clear();renderRosterView()">Clear</button></div></div><div class="chk-box-list" style="margin-top:0;">${allCos.map(c=>`<label class="chk-pill"><input type="checkbox" data-co="${esc(c)}" ${rosterSelectedClients.has(c)?'checked':''} onchange="if(this.checked)rosterSelectedClients.add(this.dataset.co);else rosterSelectedClients.delete(this.dataset.co);renderRosterView()"> <strong>${esc(c)}</strong></label>`).join('')}</div></div>`;
+  const scopedCss=`<style>.ros-cal-cell{min-width:58px;max-width:86px;text-align:center;font-size:10px;padding:3px 3px !important;cursor:pointer;line-height:1.15;word-break:break-word;}.ros-cal-cell:hover{outline:2px solid #2563eb;}.ros-duty{background:#f8fafc;color:#0f172a;font-weight:600;}.ros-wo-ok{background:#fef3c7;color:#92400e;font-weight:800;}.ros-wo-miss{background:#fee2e2;color:#991b1b;font-weight:800;}.ros-rel-duty{background:#dbeafe;color:#1e40af;font-weight:800;}.ros-clash{background:#dc2626 !important;color:#fff !important;font-weight:800;}</style>`;
+  const multiClientBar=`<div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;"><strong>🏢 Multi-Company Roster (${rosterSelectedClients.size}/${allCos.length} Clients):</strong><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-sm" onclick="rosterSelectedClients=new Set(getCompanyNames());renderRosterView()">Select All</button><button class="btn btn-outline btn-sm" onclick="rosterSelectedClients.clear();renderRosterView()">Clear</button></div></div><div class="chk-box-list" style="margin-top:0;">${allCos.map(c=>`<label class="chk-pill"><input type="checkbox" data-co="${esc(c)}" ${rosterSelectedClients.has(c)?'checked':''} onchange="if(this.checked)rosterSelectedClients.add(this.dataset.co);else rosterSelectedClients.delete(this.dataset.co);renderRosterView()"> <strong>${esc(c)}</strong> <small>(${esc(getShortSiteName(c))})</small></label>`).join('')}</div></div>`;
 
   let tabBody='';
   if(rosterSubTab==='setup')tabBody=buildRosterSetupTabHTML(ym,days,allCos,emps,allEmps,schedMap);
@@ -1310,7 +1531,7 @@ function renderRosterView(){
   else if(rosterSubTab==='relievers')tabBody=buildRosterRelieversTabHTML(ym,days,allEmps,schedMap);
   else tabBody=buildRosterLeavesTabHTML(ym,allEmps);
 
-  $('view-roster').innerHTML=`${scopedCss}<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><div><h3 style="margin:0;">🛡️ Duty Roster, Auto-Shuffle Shifts, Multiple Relievers &amp; Leave (${fmtMonthTitle(ym)})</h3><small style="color:var(--muted);">Client Fixed Strength ke hisab se shifts shuffle karein, multiple relievers lagayein, aur 2-level leave approval karein.</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-warn btn-sm" onclick="autoShuffleClientShifts()">🔄 Auto-Shuffle Shifts</button><button class="btn btn-outline btn-sm" onclick="syncRosterToAttendance(false)">⚡ Sync WO+Rel</button><button class="btn btn-success btn-sm" onclick="syncRosterToAttendance(true)">📅 Sync Full Month</button><button class="btn btn-outline btn-sm" onclick="exportRosterCSV()">⬇ Excel</button><button class="btn btn-sm" onclick="printMultiClientRoster()">🖨 Print</button></div></div>${multiClientBar}<div class="tabs" style="margin-bottom:10px;"><button class="tab-btn ${rosterSubTab==='setup'?'active':''}" onclick="rosterSubTab='setup';renderRosterView()">1. Roster &amp; Multi-Reliever (${emps.length})</button><button class="tab-btn ${rosterSubTab==='calendar'?'active':''}" onclick="rosterSubTab='calendar';renderRosterView()">2. Date Calendar (1–${days})</button><button class="tab-btn ${rosterSubTab==='relievers'?'active':''}" onclick="rosterSubTab='relievers';renderRosterView()">3. Reliever Schedule</button><button class="tab-btn ${rosterSubTab==='leaves'?'active':''}" onclick="rosterSubTab='leaves';renderRosterView()">4. Leave Approvals (${pendLeaves})</button></div>${tabBody}</div>`;
+  $('view-roster').innerHTML=`${scopedCss}<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><div><h3 style="margin:0;">🛡️ Duty Roster — Tender Shifts, WO &amp; Short Site Name (${fmtMonthTitle(ym)})</h3><small style="color:var(--muted);">Sirf Tender Strength me set kiye gaye Duty Shift Time hi list honge. Generated Roster me Shift Name, WO aur Short Site Name dikhega (No Emp Code).</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-warn btn-sm" onclick="autoShuffleClientShifts()">🔄 Auto-Shuffle Shifts</button><button class="btn btn-outline btn-sm" onclick="syncRosterToAttendance(false)">⚡ Sync WO+Rel</button><button class="btn btn-success btn-sm" onclick="syncRosterToAttendance(true)">📅 Sync Full Month</button><button class="btn btn-outline btn-sm" onclick="exportRosterCSV()">⬇ Generate Excel</button><button class="btn btn-sm" onclick="printMultiClientRoster()">🖨 Generate &amp; Print Roster</button></div></div>${multiClientBar}<div class="tabs" style="margin-bottom:10px;"><button class="tab-btn ${rosterSubTab==='setup'?'active':''}" onclick="rosterSubTab='setup';renderRosterView()">1. Roster &amp; Tender Shifts (${emps.length})</button><button class="tab-btn ${rosterSubTab==='calendar'?'active':''}" onclick="rosterSubTab='calendar';renderRosterView()">2. Generated Roster Grid (1–${days})</button><button class="tab-btn ${rosterSubTab==='relievers'?'active':''}" onclick="rosterSubTab='relievers';renderRosterView()">3. Reliever Schedule</button><button class="tab-btn ${rosterSubTab==='leaves'?'active':''}" onclick="rosterSubTab='leaves';renderRosterView()">4. Leave Approvals (${pendLeaves})</button></div>${tabBody}</div>`;
 }
 
 function buildRosterSetupTabHTML(ym,days,allCos,emps,allEmps,schedMap){
@@ -1322,7 +1543,7 @@ function buildRosterSetupTabHTML(ym,days,allCos,emps,allEmps,schedMap){
       if(targetEmp&&woDates.length)woDates.forEach(d=>{if(isRelieverFreeOnDay(schedMap,x.id,d,false,targetEmp.id).ok)freeCnt++;});
       else for(let d=1;d<=days;d++)if(isRelieverFreeOnDay(schedMap,x.id,d,false,null).ok)freeCnt++;
       const tag=targetEmp&&woDates.length?`[${freeCnt}/${woDates.length} Free]`:`[Free:${freeCnt}d]`;
-      return `<option value="${x.id}" ${selectedId===x.id?'selected':''}>${esc(x.empCode)} ${esc(x.name)} (${esc(x.company)}) ${tag}</option>`;
+      return `<option value="${x.id}" ${selectedId===x.id?'selected':''}>${esc(x.name)} ${esc(x.surname||'')} (${esc(getShortSiteName(x.company))}) ${tag}</option>`;
     }).join('');
   };
   return `
@@ -1330,14 +1551,18 @@ function buildRosterSetupTabHTML(ym,days,allCos,emps,allEmps,schedMap){
       <div class="hint-box" style="margin:0;"><strong>🗓️ Client-Wise WO:</strong><div class="form-grid" style="margin-top:6px;"><div class="field"><label>Client</label><select id="ros_cwClient">${(rosterSelectedClients.size?[...rosterSelectedClients]:allCos).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div><div class="field"><label>WO Pattern</label><select id="ros_cwMode"><option value="STAGGER">🔄 Auto-Stagger</option>${ROSTER_WEEKDAYS.map(d=>`<option value="${d}">${d}</option>`).join('')}<option value="None">None</option></select></div><div class="field" style="justify-content:flex-end;"><button type="button" class="btn btn-sm" onclick="applyClientWiseWO()">Apply WO</button></div></div></div>
       <div class="deal-panel" style="margin:0;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>👥 Selected (${rosterSelectedEmpIds.size}):</strong><div><button type="button" class="btn btn-outline btn-sm" onclick="selectAllRosterEmps(true)">All</button> <button type="button" class="btn btn-outline btn-sm" onclick="selectAllRosterEmps(false)">Clear</button></div></div><div class="form-grid" style="margin-top:6px;"><div class="field"><label>Bulk WO</label><div style="display:flex;gap:4px;"><select id="ros_bulkWo"><option value="STAGGER">Stagger</option>${ROSTER_WEEKDAYS.map(d=>`<option value="${d}">${d}</option>`).join('')}</select><button type="button" class="btn btn-outline btn-sm" onclick="applyBulkWoToSelected()">Set</button></div></div><div class="field" style="grid-column:span 2;"><label>Assign Reliever (Free Dates)</label><div style="display:flex;gap:4px;"><select id="ros_bulkRel" style="flex:1;">${relieverOpts(null,'')}</select><button type="button" class="btn btn-success btn-sm" onclick="assignBulkRelieverToSelected()">🛡️ Assign</button><button type="button" class="btn btn-danger btn-sm" onclick="clearBulkRelieverFromSelected()">✕</button></div><label style="font-weight:400;font-size:11px;display:flex;gap:4px;align-items:center;margin-top:2px;"><input type="checkbox" id="ros_allowOwnWo" style="width:auto;"> Allow on Reliever's own WO</label></div></div></div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th><input type="checkbox" style="width:auto;" ${emps.length&&rosterSelectedEmpIds.size===emps.length?'checked':''} onchange="selectAllRosterEmps(this.checked)"></th><th>Client</th><th>Guard</th><th>Post / SO</th><th>Shift (Fixed Strength)</th><th>Role</th><th>WO Day</th><th>Multiple Relievers</th><th>Status</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th><input type="checkbox" style="width:auto;" ${emps.length&&rosterSelectedEmpIds.size===emps.length?'checked':''} onchange="selectAllRosterEmps(this.checked)"></th><th>Site</th><th>Guard Name</th><th>Post / SO</th><th>Tender Shift Time (Only)</th><th>Role</th><th>WO Day</th><th>Multiple Relievers</th><th>Status</th></tr></thead><tbody>
       ${emps.map(e=>{
         const r=getRosterEntry(ym,e.id), cInfo=getClientFixedStrengthInfo(e.company);
-        const shiftList=[...new Set([...(cInfo.rows.map(x=>x.shift)),'Shift A','Shift B','Shift C','General','Night','Reserve / Reliever'])];
-        const shiftVal=r.shift!==undefined?r.shift:(e.shift||'Shift A'), woVal=r.woDay!==undefined?r.woDay:'Sunday', woDates=getGuardWoDates(ym,e), relIds=getGuardRelieverList(r);
+        const tenderShifts=getTenderShiftListForClient(e.company);
+        const shiftVal=(tenderShifts.length&&!tenderShifts.includes(r.shift||e.shift))?tenderShifts[0]:(r.shift!==undefined?r.shift:(e.shift||tenderShifts[0]||''));
+        const woVal=r.woDay!==undefined?r.woDay:'Sunday', woDates=getGuardWoDates(ym,e), relIds=getGuardRelieverList(r);
         let covered=0; woDates.forEach(d=>{if(getEffectiveDayPlan(ym,e,d).relieverId)covered++;});
         const covBadge=woDates.length===0?'<span class="badge">No WO</span>':(covered===woDates.length?`<span class="badge badge-green">✅ ${covered}/${woDates.length}</span>`:`<span class="badge badge-amber">${covered}/${woDates.length}</span>`);
-        return `<tr><td><input type="checkbox" style="width:auto;" ${rosterSelectedEmpIds.has(e.id)?'checked':''} onchange="toggleRosterEmp('${e.id}',this.checked)"></td><td><strong style="color:#dc2626;">${esc(e.company)}</strong><br><small>Max:${cInfo.totalStrength||'∞'}</small></td><td><strong>${esc(e.empCode)}</strong> ${esc(e.name)}<br><small>${esc(e.desig)}</small></td><td><input type="text" value="${esc(r.post!==undefined?r.post:(e.dept||''))}" placeholder="Post" onchange="saveRosterEntry('${ym}','${e.id}','post',this.value)" style="width:95px;margin-bottom:2px;"><br><input type="text" list="supDatalist" value="${esc(r.supervisor!==undefined?r.supervisor:(e.supervisor||''))}" placeholder="SO Name" onchange="saveRosterEntry('${ym}','${e.id}','supervisor',this.value)" style="width:95px;"></td><td><select onchange="saveRosterEntry('${ym}','${e.id}','shift',this.value);renderRosterView()">${shiftList.map(s=>`<option ${shiftVal===s?'selected':''}>${esc(s)}</option>`).join('')}</select></td><td><select onchange="saveRosterEntry('${ym}','${e.id}','role',this.value);renderRosterView()"><option value="Regular" ${(r.role||'Regular')==='Regular'?'selected':''}>Regular</option><option value="Reliever" ${r.role==='Reliever'?'selected':''}>🔄 Reliever</option></select></td><td><select onchange="saveRosterEntry('${ym}','${e.id}','woDay',this.value);renderRosterView()">${ROSTER_WEEKDAYS.map(d=>`<option ${woVal===d?'selected':''}>${d}</option>`).join('')}<option value="None" ${woVal==='None'?'selected':''}>None</option></select><div style="font-size:10px;color:var(--muted);">${woDates.join(',')||'-'}</div></td><td style="min-width:220px;"><div style="display:flex;gap:4px;margin-bottom:3px;"><select id="addrel_${e.id}" style="flex:1;">${relieverOpts(e,relIds[0]||'')}</select><button type="button" class="btn btn-outline btn-sm" onclick="addMultiRelieverToGuard('${e.id}',$('addrel_${e.id}').value)">+ Add</button></div><div style="display:flex;flex-wrap:wrap;gap:3px;">${relIds.map((rid,idx)=>{const rx=allEmps.find(x=>x.id===rid);return`<span class="badge">${idx+1}. ${esc(rx?rx.empCode+' '+rx.name:rid)} <a href="javascript:void(0)" onclick="removeMultiReliever('${e.id}','${rid}')" style="color:#dc2626;text-decoration:none;">✕</a></span>`;}).join('')||'<small>No reliever</small>'}</div></td><td>${covBadge}</td></tr>`;
+        const shiftSelectHtml=tenderShifts.length
+          ? `<select onchange="saveRosterEntry('${ym}','${e.id}','shift',this.value);renderRosterView()">${tenderShifts.map(s=>`<option value="${esc(s)}" ${shiftVal===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`
+          : `<span class="badge badge-red">Set Tender Shifts in Client</span>`;
+        return `<tr><td><input type="checkbox" style="width:auto;" ${rosterSelectedEmpIds.has(e.id)?'checked':''} onchange="toggleRosterEmp('${e.id}',this.checked)"></td><td><strong style="color:#dc2626;">${esc(getShortSiteName(e.company))}</strong><br><small>Max:${cInfo.totalStrength||'0'}</small></td><td><strong>${esc(e.name)} ${esc(e.surname||'')}</strong><br><small>${esc(e.desig)}</small></td><td><input type="text" value="${esc(r.post!==undefined?r.post:(e.dept||''))}" placeholder="Post" onchange="saveRosterEntry('${ym}','${e.id}','post',this.value)" style="width:95px;margin-bottom:2px;"><br><input type="text" list="supDatalist" value="${esc(r.supervisor!==undefined?r.supervisor:(e.supervisor||''))}" placeholder="SO Name" onchange="saveRosterEntry('${ym}','${e.id}','supervisor',this.value)" style="width:95px;"></td><td>${shiftSelectHtml}</td><td><select onchange="saveRosterEntry('${ym}','${e.id}','role',this.value);renderRosterView()"><option value="Regular" ${(r.role||'Regular')==='Regular'?'selected':''}>Regular</option><option value="Reliever" ${r.role==='Reliever'?'selected':''}>🔄 Reliever</option></select></td><td><select onchange="saveRosterEntry('${ym}','${e.id}','woDay',this.value);renderRosterView()">${ROSTER_WEEKDAYS.map(d=>`<option ${woVal===d?'selected':''}>${d}</option>`).join('')}<option value="None" ${woVal==='None'?'selected':''}>None</option></select><div style="font-size:10px;color:var(--muted);">${woDates.join(',')||'-'}</div></td><td style="min-width:220px;"><div style="display:flex;gap:4px;margin-bottom:3px;"><select id="addrel_${e.id}" style="flex:1;">${relieverOpts(e,relIds[0]||'')}</select><button type="button" class="btn btn-outline btn-sm" onclick="addMultiRelieverToGuard('${e.id}',$('addrel_${e.id}').value)">+ Add</button></div><div style="display:flex;flex-wrap:wrap;gap:3px;">${relIds.map((rid,idx)=>{const rx=allEmps.find(x=>x.id===rid);return`<span class="badge">${idx+1}. ${esc(rx?`${rx.name} ${rx.surname||''}`.trim():rid)} <a href="javascript:void(0)" onclick="removeMultiReliever('${e.id}','${rid}')" style="color:#dc2626;text-decoration:none;">✕</a></span>`;}).join('')||'<small>No reliever</small>'}</div></td><td>${covBadge}</td></tr>`;
       }).join('')||'<tr><td colspan="9">Select at least 1 client.</td></tr>'}
     </tbody></table></div><datalist id="supDatalist">${supervisors.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
 }
@@ -1360,28 +1585,31 @@ function buildRosterCalendarTabHTML(ym,days,emps,allEmps,schedMap){
   let editBox='';
   if(rosterEditingCell){
     const ce=allEmps.find(x=>x.id===rosterEditingCell.empId), d=rosterEditingCell.day;
-    if(ce){const plan=getEffectiveDayPlan(ym,ce,d);editBox=`<div class="edit-banner"><div><strong>📅 Day ${d} — ${esc(ce.empCode)} ${esc(ce.name)}</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><select id="rc_type" style="width:auto;" onchange="$('rc_relWrap').style.display=this.value==='WO'?'inline-flex':'none'"><option value="DUTY" ${plan.status==='DUTY'?'selected':''}>Regular Duty</option><option value="WO" ${plan.status!=='DUTY'?'selected':''}>WO / Leave + Reliever</option></select><span id="rc_relWrap" style="display:${plan.status!=='DUTY'?'inline-flex':'none'};"><select id="rc_relId"><option value="">-- No Reliever --</option>${allEmps.filter(x=>x.id!==ce.id).map(x=>{const chk=isRelieverFreeOnDay(schedMap,x.id,d,false,ce.id);return`<option value="${x.id}" ${plan.relieverId===x.id?'selected':''}>${esc(x.empCode)} ${esc(x.name)} (${chk.ok?'✅ Free':chk.reason})</option>`;}).join('')}</select></span><button type="button" class="btn btn-success btn-sm" onclick="saveCalendarCellOverride('${ce.id}',${d})">Apply</button><button type="button" class="btn btn-outline btn-sm" onclick="clearCalendarCellOverride('${ce.id}',${d})">Reset</button></div></div><button class="btn btn-outline btn-sm" onclick="rosterEditingCell=null;renderRosterView()">✕</button></div>`;}
+    if(ce){
+      const plan=getEffectiveDayPlan(ym,ce,d), tShifts=getTenderShiftListForClient(ce.company);
+      editBox=`<div class="edit-banner"><div><strong>📅 Day ${d} — ${esc(ce.name)} ${esc(ce.surname||'')} (${esc(getShortSiteName(ce.company))})</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><select id="rc_type" style="width:auto;" onchange="$('rc_relWrap').style.display=this.value==='WO'?'inline-flex':'none';$('rc_shiftWrap').style.display=this.value==='DUTY'?'inline-flex':'none'"><option value="DUTY" ${plan.status==='DUTY'?'selected':''}>Regular Duty</option><option value="WO" ${plan.status!=='DUTY'?'selected':''}>WO + Reliever</option></select><span id="rc_shiftWrap" style="display:${plan.status==='DUTY'?'inline-flex':'none'};">${tShifts.length?`<select id="rc_shift">${tShifts.map(s=>`<option value="${esc(s)}" ${plan.shift===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`:'<small>No tender shifts</small>'}</span><span id="rc_relWrap" style="display:${plan.status!=='DUTY'?'inline-flex':'none'};"><select id="rc_relId"><option value="">-- No Reliever --</option>${allEmps.filter(x=>x.id!==ce.id).map(x=>{const chk=isRelieverFreeOnDay(schedMap,x.id,d,false,ce.id);return`<option value="${x.id}" ${plan.relieverId===x.id?'selected':''}>${esc(x.name)} ${esc(x.surname||'')} (${chk.ok?'✅ Free':chk.reason})</option>`;}).join('')}</select></span><button type="button" class="btn btn-success btn-sm" onclick="saveCalendarCellOverride('${ce.id}',${d})">Apply</button><button type="button" class="btn btn-outline btn-sm" onclick="clearCalendarCellOverride('${ce.id}',${d})">Reset</button></div></div><button class="btn btn-outline btn-sm" onclick="rosterEditingCell=null;renderRosterView()">✕</button></div>`;
+    }
   }
-  return `${editBox}<div class="table-wrap"><table><thead><tr><th>Client</th><th>Guard</th><th>WO</th>${Array.from({length:days},(_,i)=>`<th style="text-align:center;font-size:10px;">${i+1}</th>`).join('')}<th class="num">Duty</th><th class="num">WO</th><th class="num">Rel</th></tr></thead><tbody>${displayEmps.map(e=>{const r=getRosterEntry(ym,e.id);let dC=0,wC=0,rC=0;const cells=Array.from({length:days},(_,idx)=>{const d=idx+1,p=getEffectiveDayPlan(ym,e,d),slot=schedMap[e.id]&&schedMap[e.id][d],rd=slot?slot.duties:[];let cls='ros-duty',txt=getShiftShortCode(p.shift);if(rd.length>0&&(p.status!=='DUTY'||rd.length>1)){cls='ros-clash';txt='CLASH';}else if(rd.length>0){cls='ros-rel-duty';rC++;txt=`R→${esc(rd[0].clientName.slice(0,4))}`;}else if(p.status!=='DUTY'){wC++;const rx=allEmps.find(x=>x.id===p.relieverId);cls=rx?'ros-wo-ok':'ros-wo-miss';txt=rx?`${p.status==='LEAVE'?'LV':'WO'}<br><span style="font-size:9px;">${esc(rx.empCode)}</span>`:`${p.status==='LEAVE'?'LV!':'WO!'}`;}else dC++;return`<td class="ros-cal-cell ${cls}" onclick="rosterEditingCell={empId:'${e.id}',day:${d}};renderRosterView()">${txt}</td>`;}).join('');return`<tr><td><strong style="color:#dc2626;">${esc(e.company)}</strong></td><td style="white-space:nowrap;"><strong>${esc(e.empCode)}</strong> ${esc(e.name)}</td><td><small>${esc(r.woDay||'Sun')}</small></td>${cells}<td class="num">${dC}</td><td class="num">${wC}</td><td class="num">${rC}</td></tr>`;}).join('')}</tbody></table></div>`;
+  return `${editBox}<div class="table-wrap"><table><thead><tr><th>Site</th><th>Guard Name</th><th>WO</th>${Array.from({length:days},(_,i)=>`<th style="text-align:center;font-size:10px;">${i+1}</th>`).join('')}<th class="num">Duty</th><th class="num">WO</th><th class="num">Rel</th></tr></thead><tbody>${displayEmps.map(e=>{const r=getRosterEntry(ym,e.id);let dC=0,wC=0,rC=0;const cells=Array.from({length:days},(_,idx)=>{const d=idx+1,p=getEffectiveDayPlan(ym,e,d),slot=schedMap[e.id]&&schedMap[e.id][d],rd=slot?slot.duties:[];let cls='ros-duty',txt=esc(p.shift);if(rd.length>0&&(p.status!=='DUTY'||rd.length>1)){cls='ros-clash';txt='CLASH';}else if(rd.length>0){cls='ros-rel-duty';rC++;txt=esc(getShortSiteName(rd[0].clientName));}else if(p.status!=='DUTY'){wC++;const rx=allEmps.find(x=>x.id===p.relieverId);cls=rx?'ros-wo-ok':'ros-wo-miss';txt=p.status==='LEAVE'?'LV':'WO';}else dC++;return`<td class="ros-cal-cell ${cls}" onclick="rosterEditingCell={empId:'${e.id}',day:${d}};renderRosterView()">${txt}</td>`;}).join('');return`<tr><td><strong style="color:#dc2626;">${esc(getShortSiteName(e.company))}</strong></td><td style="white-space:nowrap;"><strong>${esc(e.name)} ${esc(e.surname||'')}</strong></td><td><small>${esc((r.woDay||'Sun').slice(0,3))}</small></td>${cells}<td class="num">${dC}</td><td class="num">${wC}</td><td class="num">${rC}</td></tr>`;}).join('')}</tbody></table></div>`;
 }
 
 function buildRosterRelieversTabHTML(ym,days,allEmps,schedMap){
   const relievers=allEmps.filter(e=>{const r=getRosterEntry(ym,e.id),has=schedMap[e.id]&&Object.values(schedMap[e.id]).some(s=>s.duties&&s.duties.length>0);return r.role==='Reliever'||has;});
-  return `<div class="table-wrap"><table><thead><tr><th>Reliever &amp; Home Site</th><th>Own WO</th><th>Multi-Company Duties</th><th>Free Dates</th></tr></thead><tbody>${relievers.map(e=>{const r=getRosterEntry(ym,e.id),byCo={},free=[];for(let d=1;d<=days;d++){const s=schedMap[e.id]&&schedMap[e.id][d];if(s&&s.duties.length)s.duties.forEach(du=>{if(!byCo[du.clientName])byCo[du.clientName]=[];byCo[du.clientName].push(`${d}(${du.forEmpCode})`);});else if(!(s&&s.ownWo))free.push(d);}return`<tr><td><strong>${esc(e.empCode)} ${esc(e.name)}</strong><br><small>${esc(e.company)}</small></td><td>${esc(r.woDay||'Sunday')}</td><td>${Object.entries(byCo).map(([k,v])=>`<span class="badge badge-green">${esc(k)}: ${v.length}d</span> <small>${esc(v.join(', '))}</small>`).join('<br>')||'-'}</td><td><small style="color:#16a34a;">${free.join(', ')}</small></td></tr>`;}).join('')||'<tr><td colspan="4">No relievers assigned yet.</td></tr>'}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Reliever Name &amp; Site</th><th>Own WO</th><th>Reliever Site Duties</th><th>Free Dates</th></tr></thead><tbody>${relievers.map(e=>{const r=getRosterEntry(ym,e.id),byCo={},free=[];for(let d=1;d<=days;d++){const s=schedMap[e.id]&&schedMap[e.id][d];if(s&&s.duties.length)s.duties.forEach(du=>{const sn=getShortSiteName(du.clientName);if(!byCo[sn])byCo[sn]=[];byCo[sn].push(d);});else if(!(s&&s.ownWo))free.push(d);}return`<tr><td><strong>${esc(e.name)} ${esc(e.surname||'')}</strong><br><small>${esc(getShortSiteName(e.company))}</small></td><td>${esc(r.woDay||'Sunday')}</td><td>${Object.entries(byCo).map(([k,v])=>`<span class="badge badge-green">${esc(k)}: ${v.length}d</span> <small>(${v.join(', ')})</small>`).join('<br>')||'-'}</td><td><small style="color:#16a34a;">${free.join(', ')}</small></td></tr>`;}).join('')||'<tr><td colspan="4">No relievers assigned yet.</td></tr>'}</tbody></table></div>`;
 }
 
 function buildRosterLeavesTabHTML(ym,allEmps){
   const list=db.leaveRequests||[];
   return `<div class="hint-box"><strong>🏖️ Roster-Linked Leave (2-Level Approval):</strong> Pehle <strong>Supervisor</strong> approve karega, phir <strong>Assignment Manager</strong> — tabhi Leave Roster aur Attendance me apply hogi!</div>
     <form onsubmit="submitLeaveRequest(event)" class="form-grid" style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">
-      <div class="field"><label>Employee *</label><select id="lv_empId" required>${allEmps.map(e=>`<option value="${e.id}">${esc(e.empCode)} — ${esc(e.name)} (${esc(e.company)})</option>`).join('')}</select></div>
+      <div class="field"><label>Employee *</label><select id="lv_empId" required>${allEmps.map(e=>`<option value="${e.id}">${esc(e.name)} ${esc(e.surname||'')} (${esc(getShortSiteName(e.company))})</option>`).join('')}</select></div>
       <div class="field"><label>From *</label><input type="date" id="lv_from" value="${ym}-01" required></div>
       <div class="field"><label>To *</label><input type="date" id="lv_to" value="${ym}-01" required></div>
       <div class="field"><label>Reason *</label><input id="lv_reason" required placeholder="Family / Medical"></div>
       <div class="field" style="justify-content:flex-end;"><button type="submit" class="btn btn-success">+ Apply Leave</button></div>
     </form>
     <div class="table-wrap"><table><thead><tr><th>Employee &amp; Dates</th><th>Reason</th><th>1. Supervisor</th><th>2. Assignment Mgr</th><th>Final Status &amp; Sync</th></tr></thead><tbody>
-      ${list.map(l=>{const e=db.employees.find(x=>x.id===l.empId);return`<tr><td><strong>${esc(e?.empCode||'-')}</strong> ${esc(e?.name||'')}<br><small>${esc(l.fromDate)} to ${esc(l.toDate)}</small></td><td>${esc(l.reason)}</td><td><span class="badge ${l.supStatus==='Approved'?'badge-green':l.supStatus==='Rejected'?'badge-red':'badge-amber'}">${esc(l.supStatus)}</span><br>${l.supStatus==='Pending'?`<button class="btn btn-success btn-sm" onclick="approveLeaveStep('${l.id}','sup',true)">✅ Sup</button> <button class="btn btn-danger btn-sm" onclick="approveLeaveStep('${l.id}','sup',false)">✕</button>`:`<small>${esc(l.supBy||'')}</small>`}</td><td><span class="badge ${l.mgrStatus==='Approved'?'badge-green':l.mgrStatus==='Rejected'?'badge-red':'badge-amber'}">${esc(l.mgrStatus)}</span><br>${l.supStatus==='Approved'&&l.mgrStatus==='Pending'&&canApproveRequests()?`<button class="btn btn-success btn-sm" onclick="approveLeaveStep('${l.id}','mgr',true)">✅ Mgr</button> <button class="btn btn-danger btn-sm" onclick="approveLeaveStep('${l.id}','mgr',false)">✕</button>`:`<small>${esc(l.mgrBy||'')}</small>`}</td><td><span class="badge ${l.status==='Approved'?'badge-green':l.status==='Rejected'?'badge-red':'badge-amber'}">${esc(l.status)}</span>${l.status==='Approved'&&!l.appliedToAtt?`<br><button class="btn btn-warn btn-sm" onclick="applyApprovedLeaveToAttendance('${l.id}')">📅 Sync to Att</button>`:(l.appliedToAtt?'<br><small>Synced ✅</small>':'')}</td></tr>`;}).join('')||'<tr><td colspan="5">No leave requests.</td></tr>'}
+      ${list.map(l=>{const e=db.employees.find(x=>x.id===l.empId);return`<tr><td><strong>${esc(e?.name||'')} ${esc(e?.surname||'')}</strong><br><small>${esc(l.fromDate)} to ${esc(l.toDate)}</small></td><td>${esc(l.reason)}</td><td><span class="badge ${l.supStatus==='Approved'?'badge-green':l.supStatus==='Rejected'?'badge-red':'badge-amber'}">${esc(l.supStatus)}</span><br>${l.supStatus==='Pending'?`<button class="btn btn-success btn-sm" onclick="approveLeaveStep('${l.id}','sup',true)">✅ Sup</button> <button class="btn btn-danger btn-sm" onclick="approveLeaveStep('${l.id}','sup',false)">✕</button>`:`<small>${esc(l.supBy||'')}</small>`}</td><td><span class="badge ${l.mgrStatus==='Approved'?'badge-green':l.mgrStatus==='Rejected'?'badge-red':'badge-amber'}">${esc(l.mgrStatus)}</span><br>${l.supStatus==='Approved'&&l.mgrStatus==='Pending'&&canApproveRequests()?`<button class="btn btn-success btn-sm" onclick="approveLeaveStep('${l.id}','mgr',true)">✅ Mgr</button> <button class="btn btn-danger btn-sm" onclick="approveLeaveStep('${l.id}','mgr',false)">✕</button>`:`<small>${esc(l.mgrBy||'')}</small>`}</td><td><span class="badge ${l.status==='Approved'?'badge-green':l.status==='Rejected'?'badge-red':'badge-amber'}">${esc(l.status)}</span>${l.status==='Approved'&&!l.appliedToAtt?`<br><button class="btn btn-warn btn-sm" onclick="applyApprovedLeaveToAttendance('${l.id}')">📅 Sync to Att</button>`:(l.appliedToAtt?'<br><small>Synced ✅</small>':'')}</td></tr>`;}).join('')||'<tr><td colspan="5">No leave requests.</td></tr>'}
     </tbody></table></div>`;
 }
 function submitLeaveRequest(ev){ev.preventDefault();if(!db.leaveRequests)db.leaveRequests=[];db.leaveRequests.unshift({id:'lv_'+Date.now(),empId:$('lv_empId').value,fromDate:$('lv_from').value,toDate:$('lv_to').value,reason:$('lv_reason').value.trim(),supStatus:'Pending',supBy:'',mgrStatus:'Pending',mgrBy:'',status:'Pending Supervisor',appliedToAtt:false});saveState();renderRosterView();}
@@ -1393,11 +1621,44 @@ function applyClientWiseWO(){const ym=getSelectedMonth(),client=$('ros_cwClient'
 function applyBulkWoToSelected(){if(!rosterSelectedEmpIds.size)return alert('Select guards!');const ym=getSelectedMonth(),mode=$('ros_bulkWo')?.value;let idx=0;getRosterTargetEmployees().filter(e=>rosterSelectedEmpIds.has(e.id)).forEach(e=>{saveRosterEntry(ym,e.id,'woDay',mode==='STAGGER'?ROSTER_WEEKDAYS[idx%7]:mode);idx++;});saveState();renderRosterView();}
 function assignBulkRelieverToSelected(){if(!rosterSelectedEmpIds.size)return alert('Select guards!');const relId=$('ros_bulkRel')?.value;if(!relId)return alert('Select Reliever!');const allowOwnWo=$('ros_allowOwnWo')?.checked,ym=getSelectedMonth();let assigned=0,skip=0;getRosterTargetEmployees().filter(e=>rosterSelectedEmpIds.has(e.id)&&e.id!==relId).forEach(emp=>{const woDates=getGuardWoDates(ym,emp),r=ensureRosterBucket(ym,emp.id),list=getGuardRelieverList(r);if(!list.includes(relId))list.push(relId);r.relieverEmpIds=list;r.relieverEmpId=list[0];if(!r.dayOverrides)r.dayOverrides={};woDates.forEach(d=>{const chk=isRelieverFreeOnDay(getRelieverScheduleMap(ym),relId,d,allowOwnWo,emp.id);if(chk.ok&&!r.dayOverrides[d]?.relieverId){r.dayOverrides[d]={type:'WO',relieverId:relId};assigned++;}else skip++;});});saveState();renderRosterView();alert(`Assigned: ${assigned} | Skipped: ${skip}`);}
 function clearBulkRelieverFromSelected(){const ym=getSelectedMonth();rosterSelectedEmpIds.forEach(id=>{const r=ensureRosterBucket(ym,id);r.relieverEmpId='';r.relieverEmpIds=[];if(r.dayOverrides)Object.keys(r.dayOverrides).forEach(k=>{if(r.dayOverrides[k])r.dayOverrides[k].relieverId='';});});saveState();renderRosterView();}
-function saveCalendarCellOverride(empId,day){const ym=getSelectedMonth(),type=$('rc_type').value,relId=type==='WO'?($('rc_relId').value||''):'',r=ensureRosterBucket(ym,empId);if(!r.dayOverrides)r.dayOverrides={};r.dayOverrides[day]={type,relieverId:relId};rosterEditingCell=null;saveState();renderRosterView();}
+function saveCalendarCellOverride(empId,day){const ym=getSelectedMonth(),type=$('rc_type').value,relId=type==='WO'?($('rc_relId').value||''):'',sh=type==='DUTY'?($('rc_shift')?.value||''):'',r=ensureRosterBucket(ym,empId);if(!r.dayOverrides)r.dayOverrides={};r.dayOverrides[day]=type==='WO'?{type,relieverId:relId}:{type,shift:sh};rosterEditingCell=null;saveState();renderRosterView();}
 function clearCalendarCellOverride(empId,day){const ym=getSelectedMonth(),r=ensureRosterBucket(ym,empId);if(r.dayOverrides)delete r.dayOverrides[day];rosterEditingCell=null;saveState();renderRosterView();}
 function syncRosterToAttendance(includeRegularP){const ym=getSelectedMonth(),days=getDaysInMonth(ym),emps=getRosterTargetEmployees();if(!emps.length)return alert('Select Client!');if(!confirm(`Sync ${fmtMonthTitle(ym)} Roster to Attendance?`))return;if(!db.attendance[ym])db.attendance[ym]={};if(!db.attendanceMeta[ym])db.attendanceMeta[ym]={};const setA=(eid,d,c,mt)=>{if(!db.attendance[ym][eid])db.attendance[ym][eid]={};if(!db.attendanceMeta[ym][eid])db.attendanceMeta[ym][eid]={};db.attendance[ym][eid][d]=c;db.attendanceMeta[ym][eid][d]=mt;};const schedMap=getRelieverScheduleMap(ym);let cP=0,cW=0,cR=0;emps.forEach(emp=>{const r=getRosterEntry(ym,emp.id);for(let d=1;d<=days;d++){const p=getEffectiveDayPlan(ym,emp,d),slot=schedMap[emp.id]&&schedMap[emp.id][d],isRel=slot&&slot.duties&&slot.duties.length>0;if(p.status!=='DUTY'&&!isRel){setA(emp.id,d,p.status==='LEAVE'?'L':'WO',{dutyType:'Regular',relieverSite:''});cW++;}else if(includeRegularP&&r.role!=='Reliever'&&!isRel){setA(emp.id,d,'P',{dutyType:'Regular',relieverSite:''});cP++;}}});emps.forEach(emp=>{for(let d=1;d<=days;d++){const p=getEffectiveDayPlan(ym,emp,d);if(p.status!=='DUTY'&&p.relieverId){setA(p.relieverId,d,'P',{dutyType:'Reliever',relieverSite:emp.company,relievedEmpId:emp.id});cR++;}}});saveState();alert(`Synced! P:${cP}, WO/L:${cW}, Reliever:${cR}`);}
-function printMultiClientRoster(){const ym=getSelectedMonth(),emps=getRosterTargetEmployees(),allEmps=getActiveEmployees(),f=(db.firms&&db.firms[0])||{name:db.settings.companyName};const rows=emps.map((e,i)=>{const r=getRosterEntry(ym,e.id),wo=getGuardWoDates(ym,e),rels=getGuardRelieverList(r).map(id=>allEmps.find(x=>x.id===id)?.empCode).filter(Boolean).join(', ');return`<tr><td>${i+1}</td><td>${esc(e.company)}</td><td>${esc(e.empCode)} ${esc(e.name)}</td><td>${esc(r.shift||e.shift||'Shift A')}</td><td>${esc(r.woDay||'Sunday')} (${wo.join(',')})</td><td>${esc(rels||'-')}</td></tr>`;}).join('');printContent(`<h3>${esc(f.name)} — DUTY ROSTER (${fmtMonthTitle(ym)})</h3><table class="reg-table"><thead><tr class="reg-head-green"><th>Sl</th><th>Client</th><th>Guard</th><th>Shift</th><th>WO</th><th>Relievers</th></tr></thead><tbody>${rows}</tbody></table>`,true);}
-function exportRosterCSV(){const ym=getSelectedMonth(),days=getDaysInMonth(ym),emps=getRosterTargetEmployees(),allEmps=getActiveEmployees(),schedMap=getRelieverScheduleMap(ym),rows=[['Month','Client','EmpCode','Name','Shift','WO_Day','Relievers',...Array.from({length:days},(_,i)=>`D${i+1}`)]];emps.forEach(e=>{const r=getRosterEntry(ym,e.id),rels=getGuardRelieverList(r).map(id=>allEmps.find(x=>x.id===id)?.empCode).filter(Boolean).join(';');const dc=Array.from({length:days},(_,idx)=>{const d=idx+1,p=getEffectiveDayPlan(ym,e,d),slot=schedMap[e.id]&&schedMap[e.id][d],rd=slot?slot.duties:[];if(rd.length)return`R:${rd[0].clientName}`;if(p.status!=='DUTY')return p.status;return getShiftShortCode(p.shift);});rows.push([ym,e.company,e.empCode,e.name,r.shift||e.shift,r.woDay||'Sunday',rels,...dc]);});exportCSV(rows,`Roster_${ym}.csv`);}
+
+function printMultiClientRoster(){
+  const ym=getSelectedMonth(), days=getDaysInMonth(ym), emps=getRosterTargetEmployees(), allEmps=getActiveEmployees(), schedMap=getRelieverScheduleMap(ym);
+  const f=(db.firms&&db.firms[0])||{name:db.settings.companyName};
+  const empIdSet=new Set(emps.map(e=>e.id)), extIds=new Set();
+  emps.forEach(e=>{for(let d=1;d<=days;d++){const p=getEffectiveDayPlan(ym,e,d);if(p.relieverId&&!empIdSet.has(p.relieverId))extIds.add(p.relieverId);}});
+  const displayEmps=[...emps,...allEmps.filter(e=>extIds.has(e.id))];
+  const rows=displayEmps.map((e,i)=>{
+    let dC=0, wC=0, rC=0;
+    const cells=Array.from({length:days},(_,idx)=>{
+      const d=idx+1, p=getEffectiveDayPlan(ym,e,d), slot=schedMap[e.id]&&schedMap[e.id][d], rd=slot?slot.duties:[];
+      if(rd.length>0){rC++;return`<td style="text-align:center;font-weight:700;background:#dbeafe;">${esc(getShortSiteName(rd[0].clientName))}</td>`;}
+      if(p.status!=='DUTY'){wC++;return`<td style="text-align:center;font-weight:800;background:#fef3c7;">${p.status==='LEAVE'?'LV':'WO'}</td>`;}
+      dC++; return`<td style="text-align:center;">${esc(p.shift)}</td>`;
+    }).join('');
+    return `<tr><td>${i+1}</td><td><strong>${esc(getShortSiteName(e.company))}</strong></td><td style="white-space:nowrap;"><strong>${esc(e.name)} ${esc(e.surname||'')}</strong></td>${cells}<td class="num">${dC}</td><td class="num">${wC}</td><td class="num">${rC}</td></tr>`;
+  }).join('');
+  printContent(`<h3>${esc(f.name)} — DUTY ROSTER (${fmtMonthTitle(ym)})</h3><table class="reg-table"><thead><tr class="reg-head-green"><th>Sl</th><th>Site</th><th>Guard Name</th>${Array.from({length:days},(_,i)=>`<th>${i+1}</th>`).join('')}<th>Duty</th><th>WO</th><th>Rel</th></tr></thead><tbody>${rows}</tbody></table>`,true);
+}
+
+function exportRosterCSV(){
+  const ym=getSelectedMonth(), days=getDaysInMonth(ym), emps=getRosterTargetEmployees(), schedMap=getRelieverScheduleMap(ym);
+  const rows=[['Month','Site','GuardName','WO_Day',...Array.from({length:days},(_,i)=>`D${i+1}`)]];
+  emps.forEach(e=>{
+    const r=getRosterEntry(ym,e.id);
+    const dc=Array.from({length:days},(_,idx)=>{
+      const d=idx+1, p=getEffectiveDayPlan(ym,e,d), slot=schedMap[e.id]&&schedMap[e.id][d], rd=slot?slot.duties:[];
+      if(rd.length)return getShortSiteName(rd[0].clientName);
+      if(p.status!=='DUTY')return p.status==='LEAVE'?'LV':'WO';
+      return p.shift;
+    });
+    rows.push([ym,getShortSiteName(e.company),`${e.name} ${e.surname||''}`.trim(),r.woDay||'Sunday',...dc]);
+  });
+  exportCSV(rows,`Roster_${ym}.csv`);
+}
 
 /* =========================================================
    MODULE 5: PAYROLL (30/31 DAYS EXACT + TRAINING DEDUCTION)
@@ -1407,7 +1668,7 @@ function normalizeRecovery(raw){const inst=Math.max(1,Number(raw.instalments||1)
 function getRecoveryProgress(r,ym){const opening=Math.min(r.amount,Math.max(0,Number(r.openingRecovered||0))),remAfterOpening=Math.max(0,r.amount-opening);if(r.completeDate||r.ffSettledMonth)return{deductedMonths:['Settled'],deductedAmt:r.amount,remaining:0,isCompleted:true,completedLabel:r.completeDate||'Settled'};const perInst=r.dedMode==='full'?remAfterOpening:Math.ceil(remAfterOpening/Math.max(1,r.instalments)),months=[];let schedDed=0;if(remAfterOpening>0&&ym>=r.firstMonth){let cur=r.firstMonth,count=0;while(cur<=ym&&count<(r.dedMode==='full'?1:r.instalments)){const left=remAfterOpening-schedDed;if(left<=0)break;const take=Math.min(left,perInst);schedDed+=take;months.push(`${formatYMShort(cur)}:${take}`);cur=addMonthsYM(cur,1);count++;}}const totalDeducted=Math.min(r.amount,opening+schedDed),remaining=Math.max(0,r.amount-totalDeducted);return{deductedMonths:months,deductedAmt:totalDeducted,remaining,isCompleted:remaining<=0,completedLabel:remaining<=0?'Recovered':''};}
 function getScheduledAdvanceForMonth(empId,ym){let sum=0;(db.recoveries||[]).filter(x=>x.empId===empId).forEach(raw=>{const r=normalizeRecovery(raw);if(r.completeDate||r.ffSettledMonth)return;const opening=Math.min(r.amount,Math.max(0,r.openingRecovered)),rem0=Math.max(0,r.amount-opening);if(rem0<=0||ym<r.firstMonth||ym>r.lastMonth)return;const perInst=r.dedMode==='full'?rem0:Math.ceil(rem0/Math.max(1,r.instalments));let cur=r.firstMonth,used=0,idx=0;while(cur<ym&&idx<r.instalments){used+=Math.min(rem0-used,perInst);cur=addMonthsYM(cur,1);idx++;}if(cur===ym)sum+=Math.min(Math.max(0,rem0-used),perInst);});return Math.round(sum);}
 function getPendingAdvanceBalanceBeforeMonth(empId,ym){const prevYm=addMonthsYM(ym,-1);let pending=0;(db.recoveries||[]).filter(x=>x.empId===empId).forEach(raw=>{const r=normalizeRecovery(raw);if(!r.completeDate)pending+=getRecoveryProgress(r,prevYm).remaining;});return{pending};}
-function getTrainingDeductionForMonth(empId,ym){let ded=0;(db.trainings||[]).filter(t=>(t.month||(t.date||'').slice(0,7))===ym).forEach(t=>{const rec=(t.records||[]).find(r=>r.empId===empId);if(rec&&rec.status==='Absent')ded+=Number(t.absentFine||0);});return Math.round(ded);}
+function getTrainingDeductionForMonth(empId,ym){let ded=0;(db.trainings||[]).filter(t=>t.isSaved&&(t.month||(t.date||'').slice(0,7))===ym).forEach(t=>{const rec=(t.records||[]).find(r=>r.empId===empId);if(rec&&rec.status==='Absent')ded+=Number(t.absentFine||0);});return Math.round(ded);}
 
 function computePayroll(e,ym){
   const totalDays=getDaysInMonth(ym), m=getAttMap(ym,e.id), co=db.settings; let paidDays=0;
@@ -1599,9 +1860,6 @@ function updateLetterPreview(){
   else if(activeLetterTab==='termination'){c.innerHTML=`<div class="letter-box">${hdr}<div style="display:flex;justify-content:space-between;margin-bottom:10px;"><div><strong>Ref:</strong> ${esc($('trm_ref')?.value)}</div><div><strong>Date:</strong> ${esc($('trm_date')?.value)}</div></div><h2 style="text-align:center;text-decoration:underline;color:#dc2626;">TERMINATION LETTER</h2><p><strong>To, ${esc(e.name)} ${esc(e.surname||'')}</strong> (${esc(e.empCode)}, ${esc(e.desig)})<br>Your services at <strong>${esc(e.company)}</strong> are terminated w.e.f. <strong>${esc($('trm_lwd')?.value)}</strong> due to: <strong style="color:#dc2626;">${esc($('trm_reason')?.value)}</strong>. Clearance: ${esc($('trm_clear')?.value)}.</p>${ftr}</div>`;}
   else{const sal=Number($('ff_salary')?.value||0),ld=Number($('ff_leaveDays')?.value||0),la=Number($('ff_leaveAmt')?.value||0),bn=Number($('ff_bonus')?.value||0),adv=Number($('ff_adv')?.value||0),od=Number($('ff_otherDed')?.value||0),net=(sal+la+bn)-(adv+od);c.innerHTML=`<div class="slip-box">${hdr}<h2 style="text-align:center;text-decoration:underline;">FULL &amp; FINAL SETTLEMENT</h2><table><thead><tr><th>Payables</th><th class="num">Amt</th><th>Recoveries</th><th class="num">Amt</th></tr></thead><tbody><tr><td>Final Salary</td><td class="num">${fmtINR(sal)}</td><td>Pending Advance</td><td class="num">${fmtINR(adv)}</td></tr><tr><td>Leave (${ld}d)</td><td class="num">${fmtINR(la)}</td><td>Other Ded</td><td class="num">${fmtINR(od)}</td></tr><tr><td>Bonus</td><td class="num">${fmtINR(bn)}</td><td></td><td></td></tr></tbody></table><div style="margin-top:8px;padding:8px;border:1.5px solid #000;display:flex;justify-content:space-between;"><div><strong>Words:</strong> ${numberToWordsINR(Math.abs(net))}</div><div style="font-size:16px;font-weight:800;">${net>=0?'NET PAYABLE: ':'RECOVERABLE: '}${fmtINR(Math.abs(net))}</div></div>${ftr}</div>`;}
 }
-</script>
-```
-<script>
 /* =========================================================
    MODULE 11: INVOICES (LOAD CLIENT FULL ATT + PO MONTHLY COUNT)
    ========================================================= */
@@ -1614,7 +1872,7 @@ function computeInvoiceTotalsFor(obj){const g=(obj.items||[]).reduce((s,i)=>s+(N
 function computeInvoiceTotals(){return computeInvoiceTotalsFor(invDraft);}
 
 function buildInvoiceSheetHTML(data,firm){
-  const t=computeInvoiceTotalsFor(data),tl=(firm.terms||'').split(/\r?\n/).filter(l=>l.trim()),igD=Number(data.igstRate||0)>0?data.igstRate:5;
+  const t=computeInvoiceTotalsFor(data),tl=(firm.terms||'').split(/\r?\n/).filter(l=>l.trim()),igD=Number(data.igstRate||0);
   const sup=(firm.headerImg&&firm.hideTextWithHeader)?`<div><strong>${esc(firm.name)}</strong><br>GSTIN:- ${esc(firm.gstin||'-')}, PAN:- ${esc(firm.pan||'-')}</div>`:`<div><strong>${esc(firm.name)}</strong><br>Address: ${esc(firm.address)}<br>Contact No.:- ${esc(firm.phone)}<br>Email:- ${esc(firm.email)}<br>GSTIN (if applicable):- ${esc(firm.gstin||'-')},<br>PAN:- ${esc(firm.pan||'-')}</div>`;
   return `<div class="inv-sheet">${firm.headerImg?`<div class="inv-lh-header"><img src="${firm.headerImg}"></div>`:''}<div class="inv-top-title">TAX INVOICE</div><table class="inv-box"><colgroup><col style="width:5%"><col style="width:34%"><col style="width:10%"><col style="width:11%"><col style="width:7%"><col style="width:13%"><col style="width:20%"></colgroup><tbody>
     <tr><td colspan="3" rowspan="2">${sup}</td><td colspan="2" style="vertical-align:middle;">Invoice No. : <strong>${esc(data.invNo)}</strong></td><td colspan="2" class="inv-center"><strong>Date : ${esc(formatInvDateDDMMYYYY(data.invDate))}</strong></td></tr>
@@ -1912,7 +2170,7 @@ function sendInternalChat(ev){ev.preventDefault();const txt=$('chat_input').valu
 function clearChatHistory(){if(!confirm('Clear chat?'))return;db.chatMessages=[];saveState();renderChatMessages();}
 
 /* =========================================================
-   MODULE 17: DIRECTORY, CLIENTS & FIRMS (GEO-FENCE), LOGS
+   MODULE 17: DIRECTORY, CLIENTS & FIRMS, LOGS (ACTIVE SESSIONS & LOGIN HISTORY + LOGOFF TOGGLE)
    ========================================================= */
 function getDirectoryRows(){const out=[];(db.companies||[]).forEach(c=>out.push({cat:'Client',code:c.poNo||'-',name:c.name,person:c.contactPerson||'-',phone:c.contactPhone||'-',site:c.address||'-'}));getActiveEmployees().forEach(e=>out.push({cat:'Staff',code:e.empCode,name:`${e.name} ${e.surname||''}`.trim(),person:e.desig,phone:e.phone||'-',site:e.company||'-'}));(db.customContacts||[]).forEach(ct=>out.push({cat:'Office/Other',id:ct.id,code:'-',name:ct.name,person:ct.role||'-',phone:ct.phone||'-',site:ct.site||'-'}));return out;}
 function renderDirectoryView(){const q=dirSearchQuery.trim().toLowerCase(),rows=getDirectoryRows().filter(r=>!q||`${r.cat} ${r.code} ${r.name} ${r.person} ${r.phone} ${r.site}`.toLowerCase().includes(q));$('view-directory').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><div style="display:flex;gap:8px;align-items:center;"><h3 style="margin:0;">📞 Telephone Directory (${rows.length})</h3><input type="text" id="dirSearchInp" placeholder="🔍 Search..." value="${esc(dirSearchQuery)}" oninput="dirSearchQuery=this.value;renderDirectoryView()" style="width:220px;"></div><button class="btn btn-success btn-sm" onclick="exportDirectoryExcel()">⬇ Excel</button></div><form onsubmit="addCustomContact(event)" class="form-grid" style="background:#f8fafc;padding:8px;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;"><div class="field"><label>Name *</label><input id="dc_name" required></div><div class="field"><label>Role</label><input id="dc_role"></div><div class="field"><label>Phone *</label><input id="dc_phone" required></div><div class="field"><label>Site</label><input id="dc_site"></div><div class="field" style="justify-content:flex-end;"><button type="submit" class="btn btn-sm">+ Add</button></div></form><div class="table-wrap"><table><thead><tr><th>Type</th><th>Ref</th><th>Name</th><th>Person</th><th>Phone</th><th>Site</th><th>Del</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="badge">${esc(r.cat)}</span></td><td>${esc(r.code)}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.person)}</td><td><a href="tel:${esc(r.phone)}">📞 ${esc(r.phone)}</a></td><td>${esc(r.site)}</td><td>${r.id?`<button class="btn btn-danger btn-sm" onclick="delCustomContact('${r.id}')">✕</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;if(dirSearchQuery){const inp=$('dirSearchInp');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}}
@@ -1920,7 +2178,7 @@ function addCustomContact(ev){ev.preventDefault();db.customContacts.push({id:'ct
 function delCustomContact(id){db.customContacts=db.customContacts.filter(x=>x.id!==id);saveState();renderDirectoryView();}
 function exportDirectoryExcel(){exportCSV([['Category','Ref','Name','Person','Phone','Site'],...getDirectoryRows().map(r=>[r.cat,r.code,r.name,r.person,r.phone,r.site])],`Directory_${new Date().toISOString().slice(0,10)}.csv`);}
 
-function renderClientsView(){$('view-clients').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h3 style="margin:0;">🏢 Clients, Site Geo-Fence, POs &amp; Fixed Strength</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openClientCredModal()">+ Add Client</button><button class="btn btn-warn btn-sm" onclick="openFirmModal()">🖼️ Firms</button><button class="btn btn-outline btn-sm" onclick="downloadClientTemplateCSV()">⬇ Template</button><label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Import CSV<input type="file" accept=".csv" style="display:none;" onchange="importClientsCSV(event)"></label><button class="btn btn-secondary btn-sm" onclick="exportCurrentClientsCSV()">⬇ Export</button></div></div><div class="table-wrap"><table><thead><tr><th>Client &amp; Geo-Fence</th><th>Firm</th><th>PO &amp; Series</th><th>Fixed Strength</th><th>Actions</th></tr></thead><tbody>${(db.companies||[]).map(c=>{const f=getFirmById(c.defaultFirmId),sInfo=getClientFixedStrengthInfo(c.name);return`<tr><td><strong style="color:#dc2626;">${esc(c.name)}</strong><br><small>${c.siteLat?`📍 ${c.siteLat}, ${c.siteLng} (${c.siteRadius||150}m)`:'📍 GPS Not Set'}</small></td><td>${esc(f?.name||'-')}</td><td>PO:<strong>${esc(c.poNo||'-')}</strong><br><code>${esc(formatClientInvNo(c))}</code></td><td><span class="badge badge-green">Total: ${sInfo.totalStrength}/Day</span><br><small>${sInfo.rows.map(r=>`${r.shift}:${r.strength}`).join(', ')||'-'}</small></td><td><button class="btn btn-warn btn-sm" onclick="openClientCredModal('${c.id}')">✏️ Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">✕</button></td></tr>`;}).join('')}</tbody></table></div></div>`;}
+function renderClientsView(){$('view-clients').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h3 style="margin:0;">🏢 Clients, Site Geo-Fence, POs &amp; Fixed Strength</h3><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openClientCredModal()">+ Add Client</button><button class="btn btn-warn btn-sm" onclick="openFirmModal()">🖼️ Firms</button><button class="btn btn-outline btn-sm" onclick="downloadClientTemplateCSV()">⬇ Template</button><label class="btn btn-outline btn-sm" style="cursor:pointer;">⬆ Import CSV<input type="file" accept=".csv" style="display:none;" onchange="importClientsCSV(event)"></label><button class="btn btn-secondary btn-sm" onclick="exportCurrentClientsCSV()">⬇ Export</button></div></div><div class="table-wrap"><table><thead><tr><th>Client &amp; Short Name</th><th>Firm</th><th>PO &amp; Series</th><th>Fixed Tender Strength</th><th>Actions</th></tr></thead><tbody>${(db.companies||[]).map(c=>{const f=getFirmById(c.defaultFirmId),sInfo=getClientFixedStrengthInfo(c.name);return`<tr><td><strong style="color:#dc2626;">${esc(c.name)}</strong> <span class="badge">${esc(getShortSiteName(c.name))}</span><br><small>${c.siteLat?`📍 ${c.siteLat}, ${c.siteLng} (${c.siteRadius||150}m)`:'📍 GPS Not Set'}</small></td><td>${esc(f?.name||'-')}</td><td>PO:<strong>${esc(c.poNo||'-')}</strong><br><code>${esc(formatClientInvNo(c))}</code></td><td><span class="badge badge-green">Total: ${sInfo.totalStrength}/Day</span><br><small>${sInfo.rows.map(r=>`${r.shift}:${r.strength}`).join(', ')||'-'}</small></td><td><button class="btn btn-warn btn-sm" onclick="openClientCredModal('${c.id}')">✏️ Edit</button> <button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.id}')">✕</button></td></tr>`;}).join('')}</tbody></table></div></div>`;}
 function openFirmModal(tid=null){if(!db.firms||!db.firms.length)db.firms=DEFAULT_FIRMS();const s=$('fm_select');s.innerHTML=db.firms.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');s.value=tid||invDraft.firmId||db.firms[0].id;loadFirmIntoModal();$('firmModal').classList.add('open');}
 function closeFirmModal(){$('firmModal').classList.remove('open');renderCurrentView();}
 function loadFirmIntoModal(){const f=db.firms.find(x=>x.id===$('fm_select').value);if(!f)return;['id','name','phone','email','gstin','pan','bankName','ifsc','bankAc','branch','terms'].forEach(k=>{const el=$('fm_'+k);if(el)el.value=f[k]||'';});$('fm_addr').value=f.address||'';$('fm_hideTextWithHeader').checked=!!f.hideTextWithHeader;const sh=(w,d,k)=>{$(w).innerHTML=d?`<img src="${d}" style="max-height:60px;display:block;margin-bottom:4px;"><button type="button" class="btn btn-danger btn-sm" onclick="clearFirmImg('${k}')">Remove</button>`:'<small>No image</small>';};sh('fm_headerPrevWrap',f.headerImg,'headerImg');sh('fm_footerPrevWrap',f.footerImg,'footerImg');sh('fm_signPrevWrap',f.signImg,'signImg');}
@@ -1937,25 +2195,80 @@ function renderModalShiftStrengths(){$('cc_shiftStrengthBody').innerHTML=modalSh
 function addModalShiftStrengthRow(){const n=modalShiftStrengths.length+1;modalShiftStrengths.push({id:'sh_'+Date.now()+'_'+n,shift:`Shift ${String.fromCharCode(64+n)}`,desig:'Security Guard',strength:1,rateMode:'daily',rate:750,matCode:'00010',hsn:'998529'});renderModalShiftStrengths();}
 function renderModalDealRates(){$('cc_dealRatesBody').innerHTML=modalDealRates.map((r,i)=>`<tr><td><input type="text" style="width:100%;" value="${esc(r.desc||'')}" oninput="modalDealRates[${i}].desc=this.value"></td><td><input type="text" style="width:72px;" value="${esc(r.matCode||'')}" oninput="modalDealRates[${i}].matCode=this.value"></td><td><input type="text" style="width:72px;" value="${esc(r.hsn||'')}" oninput="modalDealRates[${i}].hsn=this.value"></td><td><select onchange="modalDealRates[${i}].mode=this.value"><option value="Monthly" ${r.mode==='Monthly'?'selected':''}>Monthly</option><option value="Per Duty" ${r.mode==='Per Duty'?'selected':''}>Per Duty</option><option value="Fixed" ${r.mode==='Fixed'?'selected':''}>Fixed</option></select></td><td><input type="number" step="0.01" style="width:65px;" value="${r.qty??1}" oninput="modalDealRates[${i}].qty=Number(this.value||0)"></td><td><input type="number" step="0.01" style="width:85px;" value="${r.rate??0}" oninput="modalDealRates[${i}].rate=Number(this.value||0)"></td><td><button type="button" class="btn btn-danger btn-sm" onclick="modalDealRates.splice(${i},1);renderModalDealRates()">✕</button></td></tr>`).join('')||'<tr><td colspan="7">No deal rates.</td></tr>';}
 function addModalDealRateRow(){modalDealRates.push({desc:'Security Services',matCode:'00010',hsn:'998529',mode:'Monthly',qty:1,rate:0});renderModalDealRates();}
-function openClientCredModal(id=null){const fSel=$('cc_firmId');fSel.innerHTML=(db.firms||[]).map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');if(id){const c=db.companies.find(x=>x.id===id);if(!c)return;$('cc_id').value=c.id;$('cc_oldName').value=c.name;$('cc_name').value=c.name;fSel.value=c.defaultFirmId||(db.firms[0]?.id||'');['lin','contactPerson','contactPhone','gstin','pan','cin','address','poNo','poDate','poValidity','invPrefix'].forEach(k=>$('cc_'+k).value=c[k]||'');$('cc_invNextSeq').value=c.invNextSeq||1;$('cc_invPad').value=String(c.invPad||2);$('cc_cgst').value=c.defaultCgst??9;$('cc_sgst').value=c.defaultSgst??9;$('cc_igst').value=c.defaultIgst??0;$('cc_lat').value=c.siteLat||'';$('cc_lng').value=c.siteLng||'';$('cc_radius').value=c.siteRadius||150;modalDealRates=JSON.parse(JSON.stringify(c.dealRates||[]));modalShiftStrengths=JSON.parse(JSON.stringify((db.shiftStrengths&&db.shiftStrengths[c.name])||[]));}else{$('cc_id').value='';$('cc_oldName').value='';$('cc_name').value='';fSel.value=db.firms[0]?.id||'';['lin','contactPerson','contactPhone','gstin','pan','cin','address','poNo','poDate','poValidity','invPrefix','lat','lng'].forEach(k=>$('cc_'+k).value='');$('cc_invNextSeq').value=1;$('cc_invPad').value='2';$('cc_cgst').value=9;$('cc_sgst').value=9;$('cc_igst').value=0;$('cc_radius').value=150;modalDealRates=[];modalShiftStrengths=[];}updateClientSeriesPreview();renderModalShiftStrengths();renderModalDealRates();$('clientCredModal').classList.add('open');}
-function saveClientCred(ev){ev.preventDefault();const id=$('cc_id').value,oldN=$('cc_oldName').value,name=$('cc_name').value.trim();if(!name)return alert('Enter Client Name!');if(db.companies.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase()))return alert('Client already exists!');const data={name,defaultFirmId:$('cc_firmId').value,lin:$('cc_lin').value.trim(),contactPerson:$('cc_contactPerson').value.trim(),contactPhone:$('cc_contactPhone').value.trim(),gstin:$('cc_gstin').value.trim(),pan:$('cc_pan').value.trim(),cin:$('cc_cin').value.trim(),address:$('cc_address').value.trim(),poNo:$('cc_poNo').value.trim(),poDate:$('cc_poDate').value.trim(),poValidity:$('cc_poValidity').value.trim(),invPrefix:$('cc_invPrefix').value.trim(),invNextSeq:Math.max(1,Number($('cc_invNextSeq').value||1)),invPad:Number($('cc_invPad').value||2),defaultCgst:Number($('cc_cgst').value||0),defaultSgst:Number($('cc_sgst').value||0),defaultIgst:Number($('cc_igst').value||0),siteLat:$('cc_lat').value.trim(),siteLng:$('cc_lng').value.trim(),siteRadius:Number($('cc_radius').value||150),dealRates:modalDealRates.filter(r=>(r.desc||'').trim())};let target;if(id){target=db.companies.find(x=>x.id===id);Object.assign(target,data);syncClientEverywhere(oldN,target);}else{target={id:'c'+Date.now(),...data};db.companies.push(target);}if(!db.shiftStrengths)db.shiftStrengths={};if(oldN&&oldN!==name)delete db.shiftStrengths[oldN];db.shiftStrengths[name]=modalShiftStrengths.filter(r=>(r.shift||'').trim()&&Number(r.strength||0)>0);saveState();closeMod('clientCredModal');refreshCompanyFilter();renderCurrentView();alert('Client Saved!');}
+function openClientCredModal(id=null){const fSel=$('cc_firmId');fSel.innerHTML=(db.firms||[]).map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join('');if(id){const c=db.companies.find(x=>x.id===id);if(!c)return;$('cc_id').value=c.id;$('cc_oldName').value=c.name;$('cc_name').value=c.name;$('cc_shortName').value=c.shortName||'';fSel.value=c.defaultFirmId||(db.firms[0]?.id||'');['lin','contactPerson','contactPhone','gstin','pan','cin','address','poNo','poDate','poValidity','invPrefix'].forEach(k=>$('cc_'+k).value=c[k]||'');$('cc_invNextSeq').value=c.invNextSeq||1;$('cc_invPad').value=String(c.invPad||2);$('cc_cgst').value=c.defaultCgst??9;$('cc_sgst').value=c.defaultSgst??9;$('cc_igst').value=c.defaultIgst??0;$('cc_lat').value=c.siteLat||'';$('cc_lng').value=c.siteLng||'';$('cc_radius').value=c.siteRadius||150;modalDealRates=JSON.parse(JSON.stringify(c.dealRates||[]));modalShiftStrengths=JSON.parse(JSON.stringify((db.shiftStrengths&&db.shiftStrengths[c.name])||[]));}else{$('cc_id').value='';$('cc_oldName').value='';$('cc_name').value='';$('cc_shortName').value='';fSel.value=db.firms[0]?.id||'';['lin','contactPerson','contactPhone','gstin','pan','cin','address','poNo','poDate','poValidity','invPrefix','lat','lng'].forEach(k=>$('cc_'+k).value='');$('cc_invNextSeq').value=1;$('cc_invPad').value='2';$('cc_cgst').value=9;$('cc_sgst').value=9;$('cc_igst').value=0;$('cc_radius').value=150;modalDealRates=[];modalShiftStrengths=[];}updateClientSeriesPreview();renderModalShiftStrengths();renderModalDealRates();$('clientCredModal').classList.add('open');}
+function saveClientCred(ev){ev.preventDefault();const id=$('cc_id').value,oldN=$('cc_oldName').value,name=$('cc_name').value.trim();if(!name)return alert('Enter Client Name!');if(db.companies.some(c=>c.id!==id&&c.name.toLowerCase()===name.toLowerCase()))return alert('Client already exists!');const data={name,shortName:$('cc_shortName').value.trim(),defaultFirmId:$('cc_firmId').value,lin:$('cc_lin').value.trim(),contactPerson:$('cc_contactPerson').value.trim(),contactPhone:$('cc_contactPhone').value.trim(),gstin:$('cc_gstin').value.trim(),pan:$('cc_pan').value.trim(),cin:$('cc_cin').value.trim(),address:$('cc_address').value.trim(),poNo:$('cc_poNo').value.trim(),poDate:$('cc_poDate').value.trim(),poValidity:$('cc_poValidity').value.trim(),invPrefix:$('cc_invPrefix').value.trim(),invNextSeq:Math.max(1,Number($('cc_invNextSeq').value||1)),invPad:Number($('cc_invPad').value||2),defaultCgst:Number($('cc_cgst').value||0),defaultSgst:Number($('cc_sgst').value||0),defaultIgst:Number($('cc_igst').value||0),siteLat:$('cc_lat').value.trim(),siteLng:$('cc_lng').value.trim(),siteRadius:Number($('cc_radius').value||150),dealRates:modalDealRates.filter(r=>(r.desc||'').trim())};let target;if(id){target=db.companies.find(x=>x.id===id);Object.assign(target,data);syncClientEverywhere(oldN,target);}else{target={id:'c'+Date.now(),...data};db.companies.push(target);}if(!db.shiftStrengths)db.shiftStrengths={};if(oldN&&oldN!==name)delete db.shiftStrengths[oldN];db.shiftStrengths[name]=modalShiftStrengths.filter(r=>(r.shift||'').trim()&&Number(r.strength||0)>0);saveState();closeMod('clientCredModal');refreshCompanyFilter();renderCurrentView();alert('Client Saved!');}
 function deleteCompany(id){const c=db.companies.find(x=>x.id===id);if(!c||!confirm(`Delete "${c.name}"?`))return;db.companies=db.companies.filter(x=>x.id!==id);saveState();renderCurrentView();}
 function downloadClientTemplateCSV(){exportCSV([['CompanyName','DefaultFirmName','LIN','Address','PAN','GSTIN','CIN','ContactPerson','ContactPhone','PONo','PODate','POValidity','InvPrefix','InvNextSeq','InvPad'],['M/s. New Client Pvt Ltd',db.firms[0]?.name||'','LIN-9988','Bina, MP','ABCDE1234F','23ABCDE1234F1Z5','U12345MP2020','Rajiv Verma','9876543210','PO-2026-01','01-Apr-2026','31-Mar-2027','NC/SS/','1','2']],'Client_Template.csv');}
 function exportCurrentClientsCSV(){const rows=[['CompanyName','DefaultFirmName','LIN','Address','PAN','GSTIN','CIN','ContactPerson','ContactPhone','PONo','PODate','POValidity','InvPrefix','InvNextSeq','InvPad']];(db.companies||[]).forEach(c=>{const f=getFirmById(c.defaultFirmId);rows.push([c.name,f?f.name:'',c.lin||'',c.address||'',c.pan||'',c.gstin||'',c.cin||'',c.contactPerson||'',c.contactPhone||'',c.poNo||'',c.poDate||'',c.poValidity||'',c.invPrefix||'',c.invNextSeq||1,c.invPad||2]);});exportCSV(rows,`Clients_${new Date().toISOString().slice(0,10)}.csv`);}
 function importClientsCSV(ev){const file=ev.target.files[0];if(!file)return;const r=new FileReader();r.onload=e=>{const ls=e.target.result.split(/\r?\n/).filter(l=>l.trim());let add=0,upd=0;for(let i=1;i<ls.length;i++){const c=parseCSVLine(ls[i]),name=(c[0]||'').trim();if(!name)continue;const fName=(c[1]||'').trim(),mf=fName?(db.firms||[]).find(f=>f.name.toLowerCase()===fName.toLowerCase()):null,ex=db.companies.find(x=>x.name.toLowerCase()===name.toLowerCase());const fields={defaultFirmId:mf?mf.id:(ex?.defaultFirmId||db.firms[0]?.id||'firm1'),lin:(c[2]||'').trim(),address:(c[3]||'').trim(),pan:(c[4]||'').trim(),gstin:(c[5]||'').trim(),cin:(c[6]||'').trim(),contactPerson:(c[7]||'').trim(),contactPhone:(c[8]||'').trim(),poNo:(c[9]||'').trim(),poDate:(c[10]||'').trim(),poValidity:(c[11]||'').trim(),invPrefix:(c[12]||'').trim(),invNextSeq:Number(c[13]||1),invPad:Number(c[14]||2)};if(ex){Object.keys(fields).forEach(k=>{if(fields[k]!=='')ex[k]=fields[k];});upd++;}else{db.companies.push(normalizeCompanyObj({id:'c'+Date.now()+'_'+i,name,...fields},fields.defaultFirmId));add++;}}saveState();refreshCompanyFilter();renderCurrentView();alert(`Added:${add}, Updated:${upd}`);};r.readAsText(file);}
 
 function getFilteredLogs(){const cf=getSelectedCompanyName(),q=histSearchQuery.trim().toLowerCase();return(db.activityLogs||[]).filter(l=>(histCatFilter==='ALL'||l.category===histCatFilter)&&(cf==='ALL'||l.company===cf||l.company==='ALL')&&(!q||`${l.category} ${l.action} ${l.details} ${l.company}`.toLowerCase().includes(q)));}
-function renderHistoryView(){const logs=getFilteredLogs(),cats=['ALL','Roster','Attendance','Form','Employee','Advance','Training','Salary','Letters/F&F','Invoice','Stock','Settings'];$('view-history').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h3 style="margin:0;">🕵️ Activity History (${logs.length})</h3><div style="display:flex;gap:8px;"><select onchange="histCatFilter=this.value;renderHistoryView()">${cats.map(c=>`<option value="${c}" ${histCatFilter===c?'selected':''}>${c==='ALL'?'All':c}</option>`).join('')}</select><input type="text" placeholder="Search..." value="${esc(histSearchQuery)}" oninput="histSearchQuery=this.value;renderHistoryView()"><button class="btn btn-success btn-sm" onclick="exportHistoryCSV()">⬇ Excel</button><button class="btn btn-danger btn-sm" onclick="clearHistory()">Clear</button></div></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Client</th><th>Category</th><th>Action</th><th>Details</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.ts)}</td><td>${esc(l.company||'-')}</td><td><span class="badge">${esc(l.category)}</span></td><td><strong>${esc(l.action)}</strong></td><td>${esc(l.details)}</td></tr>`).join('')||'<tr><td colspan="5">No logs.</td></tr>'}</tbody></table></div></div>`;}
+function renderHistoryView(){
+  const allowSessions=canViewLoginSessions();
+  if(histSubTab==='sessions'&&!allowSessions)histSubTab='activity';
+  const sessions=db.loginSessions||[], activeSes=sessions.filter(s=>s.status==='Active'), users=db.users||[];
+  const logs=getFilteredLogs(), cats=['ALL','Login/Session','Roster','Attendance','Form','Employee','Advance','Training','Salary','Letters/F&F','Invoice','Stock','Settings'];
+  let tabBody='';
+  if(histSubTab==='sessions'&&allowSessions){
+    tabBody=`
+      <div class="hint-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span><strong>🔐 Power User Session Control:</strong> Dekhein abhi kaun login hai, kisi bhi employee ko 1 click me Logoff karein, aur Login History generate/export karein.</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-success btn-sm" onclick="exportLoginSessionsExcel()">⬇ Generate Session Excel</button>
+          <button class="btn btn-sm" onclick="printLoginSessionsReport()">🖨 Generate &amp; Print Session Report</button>
+          <button class="btn btn-danger btn-sm" onclick="clearLoginSessionsHistory()">Clear Old History</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="margin:0;">
+          <h4 style="margin:0 0 8px;">🟢 Currently Logged-In Sessions (${activeSes.length})</h4>
+          <div class="table-wrap"><table><thead><tr><th>User &amp; Role</th><th>Login &amp; Active</th><th>Device</th><th>Force Logoff</th></tr></thead><tbody>
+            ${activeSes.map(s=>`<tr><td><strong>${esc(s.fullName)}</strong> (<code>${esc(s.username)}</code>)<br><span class="badge badge-green">${esc(s.role)}</span></td><td><small>In: ${esc(s.loginTime)}<br>Active: ${esc(s.lastActive)}</small></td><td><small>${esc(s.device)}</small></td><td><button class="btn btn-danger btn-sm" onclick="forceLogoffSession('${s.id}')">🚪 Logoff</button></td></tr>`).join('')||'<tr><td colspan="4">No active sessions.</td></tr>'}
+          </tbody></table></div>
+        </div>
+        <div class="card" style="margin:0;">
+          <h4 style="margin:0 0 8px;">🎚️ Employee Login Access / Logoff Toggle</h4>
+          <div class="table-wrap"><table><thead><tr><th>Staff Name &amp; Username</th><th>Role</th><th>Status</th><th>Logoff Toggle</th></tr></thead><tbody>
+            ${users.map(u=>{const enabled=u.allowLogin!==false;return`<tr><td><strong>${esc(u.fullName)}</strong><br><code>${esc(u.username)}</code></td><td><span class="badge">${esc(u.role)}</span></td><td><span class="badge ${enabled?'badge-green':'badge-red'}">${enabled?'Active':'Logged Off'}</span></td><td>${u.isSuperAdmin?'<span class="badge badge-amber">Protected</span>':`<button class="btn ${enabled?'btn-danger':'btn-success'} btn-sm" onclick="toggleUserLoginAccess('${u.id}')">${enabled?'🚪 Toggle Logoff':'🔓 Enable Login'}</button>`}</td></tr>`;}).join('')}
+          </tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <h4 style="margin:0 0 8px;">📜 Complete Employee Login &amp; Session History (${sessions.length})</h4>
+        <div class="table-wrap"><table><thead><tr><th>Staff &amp; Username</th><th>Role</th><th>Login Time</th><th>Last Active</th><th>Logout Time</th><th>Device</th><th>Session Status</th><th>Action</th></tr></thead><tbody>
+          ${sessions.map(s=>`<tr><td><strong>${esc(s.fullName)}</strong><br><code>${esc(s.username)}</code></td><td>${esc(s.role)}</td><td><small>${esc(s.loginTime)}</small></td><td><small>${esc(s.lastActive)}</small></td><td><small>${esc(s.logoutTime||'-')}</small></td><td><small>${esc(s.device)}</small></td><td><span class="badge ${s.status==='Active'?'badge-green':s.status.includes('Force')?'badge-red':'badge-amber'}">${esc(s.status)}</span></td><td>${s.status==='Active'?`<button class="btn btn-danger btn-sm" onclick="forceLogoffSession('${s.id}')">🚪 Logoff</button>`:'-'}</td></tr>`).join('')||'<tr><td colspan="8">No login sessions recorded yet.</td></tr>'}
+        </tbody></table></div>
+      </div>`;
+  }else{
+    tabBody=`
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;"><h3 style="margin:0;">🕵️ Activity Audit Logs (${logs.length})</h3><div style="display:flex;gap:8px;"><select onchange="histCatFilter=this.value;renderHistoryView()">${cats.map(c=>`<option value="${c}" ${histCatFilter===c?'selected':''}>${c==='ALL'?'All':c}</option>`).join('')}</select><input type="text" placeholder="Search..." value="${esc(histSearchQuery)}" oninput="histSearchQuery=this.value;renderHistoryView()"><button class="btn btn-success btn-sm" onclick="exportHistoryCSV()">⬇ Excel</button><button class="btn btn-danger btn-sm" onclick="clearHistory()">Clear</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Time</th><th>Client</th><th>Category</th><th>Action</th><th>Details</th></tr></thead><tbody>${logs.map(l=>`<tr><td>${esc(l.ts)}</td><td>${esc(l.company||'-')}</td><td><span class="badge">${esc(l.category)}</span></td><td><strong>${esc(l.action)}</strong></td><td>${esc(l.details)}</td></tr>`).join('')||'<tr><td colspan="5">No logs.</td></tr>'}</tbody></table></div>`;
+  }
+  $('view-history').innerHTML=`<div class="card"><div class="tabs">${allowSessions?`<button class="tab-btn ${histSubTab==='sessions'?'active':''}" onclick="histSubTab='sessions';renderHistoryView()">🟢 Login Sessions &amp; History (${activeSes.length} Active)</button>`:''}<button class="tab-btn ${histSubTab==='activity'?'active':''}" onclick="histSubTab='activity';renderHistoryView()">🕵️ Activity Logs (${logs.length})</button></div>${tabBody}</div>`;
+}
+function exportLoginSessionsExcel(){
+  if(!canViewLoginSessions())return alert('⛔ Power User required!');
+  const rows=[['Username','FullName','Role','LoginTime','LastActive','LogoutTime','Device','Status']];
+  (db.loginSessions||[]).forEach(s=>rows.push([s.username,s.fullName,s.role,s.loginTime,s.lastActive,s.logoutTime||'-',s.device,s.status]));
+  exportCSV(rows,`Employee_Login_Sessions_${new Date().toISOString().slice(0,10)}.csv`);
+}
+function printLoginSessionsReport(){
+  if(!canViewLoginSessions())return alert('⛔ Power User required!');
+  const rows=(db.loginSessions||[]).map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.fullName)} (${esc(s.username)})</td><td>${esc(s.role)}</td><td>${esc(s.loginTime)}</td><td>${esc(s.logoutTime||'-')}</td><td>${esc(s.device)}</td><td><strong>${esc(s.status)}</strong></td></tr>`).join('');
+  printContent(`<h3>${esc(db.settings.companyName)} — EMPLOYEE LOGIN SESSION REPORT</h3><table class="reg-table"><thead><tr class="reg-head-green"><th>Sl</th><th>Employee / User</th><th>Role</th><th>Login Time</th><th>Logout Time</th><th>Device</th><th>Status</th></tr></thead><tbody>${rows||'<tr><td colspan="7">No sessions.</td></tr>'}</tbody></table>`,true);
+}
+function clearLoginSessionsHistory(){if(!canViewLoginSessions()||!confirm('Clear old logged-off sessions?'))return;db.loginSessions=(db.loginSessions||[]).filter(s=>s.status==='Active');saveState();renderHistoryView();}
 function exportHistoryCSV(){exportCSV([['Time','Client','Category','Action','Details'],...getFilteredLogs().map(l=>[l.ts,l.company,l.category,l.action,l.details])],`Activity_${new Date().toISOString().slice(0,10)}.csv`);}
 function clearHistory(){if(!confirm('Clear logs?'))return;db.activityLogs=[];saveState();renderHistoryView();}
 
 /* =========================================================
-   MODULE 18: SETTINGS, POWER USER, ROLE PRESETS, FIREBASE & MANUAL
+   MODULE 18: SETTINGS, POWER USER, DAILY CUSTOM TIME AUTO-BACKUP & MANUAL
    ========================================================= */
 function applyRolePresetInSettings(roleName){
   const list=ROLE_PRESETS[roleName]||[];
   document.querySelectorAll('.nu_mod').forEach(c=>{c.checked=list.includes(c.value);});
   if($('nu_isPower'))$('nu_isPower').checked=(roleName==='Power User'||roleName==='Super Admin');
+  if($('nu_canSessions'))$('nu_canSessions').checked=(roleName==='Power User'||roleName==='Super Admin');
   if($('nu_canApprove'))$('nu_canApprove').checked=['Super Admin','Power User','Owner','HR'].includes(roleName);
   if($('nu_canArch'))$('nu_canArch').checked=['Super Admin','Power User','Owner'].includes(roleName);
   if($('nu_canMan'))$('nu_canMan').checked=['Super Admin','Power User','HR','Duty Roster','Manual Attendance','Security Officer (SO)'].includes(roleName);
@@ -1981,18 +2294,19 @@ function renderSettings(){
 
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div><h3 style="margin:0;">🔐 Staff Logins, Power User &amp; Role Access</h3><small>Super Admin (<code>admin</code>) sabse upar hai; Power User ke paas saare rights rahenge.</small></div>
-        <label class="chk-pill" style="background:#fef3c7;"><input type="checkbox" style="width:auto;" ${co.requireLogin?'checked':''} onchange="db.settings.requireLogin=this.checked;saveState();alert(this.checked?'Startup Login ON!':'Startup Login OFF!')"> <strong>Require Login on Startup</strong></label>
+        <div><h3 style="margin:0;">🔐 Staff Logins, Power User &amp; Logoff Toggle</h3><small>Super Admin (<code>admin</code>) sabse upar hai; Power User ke paas saare rights + Login Session History + Logoff Toggle rahenge.</small></div>
+        <label class="chk-pill" style="background:#fef3c7;"><input type="checkbox" style="width:auto;" ${co.requireLogin!==false?'checked':''} onchange="db.settings.requireLogin=this.checked;saveState();alert(this.checked?'Startup Login Lock ON!':'Startup Login Lock OFF!')"> <strong>Require Login on Site Open (Lock Screen)</strong></label>
       </div>
       <form onsubmit="addOfficeUser(event)" style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);margin-bottom:10px;">
         <div class="form-grid">
           <div class="field"><label>Full Name *</label><input id="nu_name" required></div>
-          <div class="field"><label>Role Preset *</label><select id="nu_role" onchange="applyRolePresetInSettings(this.value)">${Object.keys(ROLE_PRESETS).filter(r=>r!=='Super Admin').map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('')}</select></div>
+          <div class="field"><label>Role Preset *</label><select id="nu_role" onchange="applyRolePresetInSettings(this.value)">${Object.keys(ROLE_PRESETS).filter(r=>r!=='Super Admin').map(r=>`<option value="${esc(r)}" ${r==='Manual Attendance'?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
           <div class="field"><label>Username *</label><input id="nu_user" required></div>
           <div class="field"><label>Password / PIN *</label><input id="nu_pass" required></div>
         </div>
         <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;">
           <label class="chk-pill" style="background:#fef2f2;"><input type="checkbox" id="nu_isPower"> <strong>👑 Power User (All Rights + Password Reset)</strong></label>
+          <label class="chk-pill"><input type="checkbox" id="nu_canSessions"> 🟢 View Login Sessions &amp; Logoff Toggle</label>
           <label class="chk-pill"><input type="checkbox" id="nu_canApprove"> ✅ Approver (Reg / Claims / Leave)</label>
           <label class="chk-pill"><input type="checkbox" id="nu_canArch"> 📦 View Ex-Employee Archive</label>
           <label class="chk-pill"><input type="checkbox" id="nu_canMan" checked> 📋 Direct Manual Attendance</label>
@@ -2000,34 +2314,45 @@ function renderSettings(){
         <div style="margin-top:8px;"><strong>Allowed Modules:</strong><div class="chk-box-list">${ALL_MODULE_KEYS.map(k=>`<label class="chk-pill"><input type="checkbox" class="nu_mod" value="${k}"> ${esc(MODULE_LABELS[k]||k)}</label>`).join('')}</div></div>
         <div style="margin-top:8px;text-align:right;"><button type="submit" class="btn btn-success btn-sm">+ Create Staff Login</button></div>
       </form>
-      <div class="table-wrap"><table><thead><tr><th>Name &amp; Role</th><th>Login</th><th>Special Rights</th><th>Modules</th><th>Actions</th></tr></thead><tbody>
-        ${users.map(u=>{const prot=u.isSuperAdmin&&!isSup;return`<tr><td><strong>${esc(u.fullName)}</strong><br><span class="badge">${esc(u.role)}</span></td><td><code>${esc(u.username)}</code> / <code>${prot?'••••':esc(u.password)}</code></td><td><small>${u.isPowerUser?'👑 PowerUser ':''}${u.canApproveRequests?'✅ Approver ':''}${u.canViewArchivedEmps?'📦 ExEmp ':''}${u.allowDirectManualAtt?'📋 ManualAtt':''}</small></td><td>${hasPowerRights(u)?'<span class="badge badge-green">ALL MODULES</span>':(u.allowedModules||[]).map(m=>`<span class="badge">${esc(MODULE_LABELS[m]||m)}</span>`).join(' ')}</td><td style="white-space:nowrap;">${!prot?`<button class="btn btn-outline btn-sm" onclick="quickLoginAsUser('${u.id}')">Switch</button>`:''} ${!u.isSuperAdmin?`<button class="btn btn-danger btn-sm" onclick="deleteOfficeUser('${u.id}')">✕</button>`:'<span class="badge badge-amber">Protected</span>'}</td></tr>`;}).join('')}
+      <div class="table-wrap"><table><thead><tr><th>Name &amp; Role</th><th>Login</th><th>Special Rights</th><th>Login Status / Toggle</th><th>Actions</th></tr></thead><tbody>
+        ${users.map(u=>{const prot=u.isSuperAdmin&&!isSup, en=u.allowLogin!==false;return`<tr><td><strong>${esc(u.fullName)}</strong><br><span class="badge">${esc(u.role)}</span></td><td><code>${esc(u.username)}</code> / <code>${prot?'••••':esc(u.password)}</code></td><td><small>${u.isPowerUser?'👑 PowerUser ':''}${u.canViewLoginSessions?'🟢 Sessions ':''}${u.canApproveRequests?'✅ Approver ':''}${u.canViewArchivedEmps?'📦 ExEmp ':''}${u.allowDirectManualAtt?'📋 ManualAtt':''}</small></td><td>${u.isSuperAdmin?'<span class="badge badge-green">Always Active</span>':`<button class="btn ${en?'btn-success':'btn-danger'} btn-sm" onclick="toggleUserLoginAccess('${u.id}')">${en?'✅ Active (Logoff)':'⛔ Logged Off (Enable)'}</button>`}</td><td style="white-space:nowrap;">${!prot?`<button class="btn btn-outline btn-sm" onclick="quickLoginAsUser('${u.id}')">Switch</button>`:''} ${!u.isSuperAdmin?`<button class="btn btn-danger btn-sm" onclick="deleteOfficeUser('${u.id}')">✕</button>`:'<span class="badge badge-amber">Protected</span>'}</td></tr>`;}).join('')}
       </tbody></table></div>
     </div>
 
     <div class="card"><h3 style="margin-top:0;">☁️ Free Cloud Sync (Google Firebase Firestore)</h3><div class="form-grid" style="margin-bottom:10px;"><div class="field"><label>Enable Cloud Sync</label><label class="chk-pill"><input type="checkbox" id="fb_en" ${co.firebaseEnabled?'checked':''}> Auto-Sync</label></div><div class="field"><label>Firebase Project ID</label><input id="fb_pid" value="${esc(co.firebaseProjectId||'')}"></div><div class="field"><label>Firebase Web API Key</label><input id="fb_key" value="${esc(co.firebaseApiKey||'')}"></div><div class="field"><label>Sync Room ID</label><input id="fb_room" value="${esc(co.firebaseSyncRoom||'teampay_main')}"></div></div><button class="btn btn-success btn-sm" onclick="saveFirebaseConfig()">💾 Save Config</button> <button class="btn btn-sm" onclick="pushToFirebaseCloud(true)">⬆ Push Now</button> <button class="btn btn-warn btn-sm" onclick="pullFromFirebaseCloud(true)">⬇ Pull Latest</button></div>
 
-    <div class="card"><h3 style="margin-top:0;">💾 Auto Backup &amp; Restore</h3><div class="form-grid" style="margin-bottom:10px;"><div class="field"><label>Auto Backup</label><label><input type="checkbox" id="ab_en" style="width:auto;" ${co.autoBackupEnabled!==false?'checked':''}> Enable</label></div><div class="field"><label>Hours</label><input type="number" id="ab_hrs" value="${co.autoBackupHours||24}"></div><div class="field"><label>Auto-Download?</label><label><input type="checkbox" id="ab_dl" style="width:auto;" ${co.autoBackupAutoDownload?'checked':''}> .json</label></div><div class="field" style="justify-content:flex-end;"><button class="btn btn-sm" onclick="saveAutoBackupSettings()">💾 Save</button></div></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><button class="btn btn-success" onclick="downloadBackup()">⬇ Backup JSON</button><button class="btn btn-warn" onclick="createAutoBackupSnapshot(true);renderSettings();">📸 Snapshot</button><label class="btn btn-outline" style="cursor:pointer;">⬆ Restore<input type="file" accept=".json" style="display:none;" onchange="restoreBackup(event)"></label><button class="btn btn-danger" onclick="resetDemoData()">Reset Demo</button></div><div class="table-wrap"><table><thead><tr><th>Snapshots (Last 5)</th><th>Restore</th></tr></thead><tbody>${autoList.map(a=>`<tr><td>${esc(a.ts)} (${Math.round(a.data.length/1024)} KB)</td><td><button class="btn btn-outline btn-sm" onclick="restoreAutoSnapshot('${a.id}')">↩ Restore</button></td></tr>`).join('')||'<tr><td colspan="2">None.</td></tr>'}</tbody></table></div></div>`;
+    <div class="card">
+      <h3 style="margin-top:0;">💾 Daily Same-Time Auto Backup &amp; Custom Time Scheduler</h3>
+      <div class="hint-box">Har roz ek hi custom time par automatic backup snapshot save aur <code>.json</code> file auto-download hogi. Last Scheduled Run: <strong>${esc(co.lastAutoBackupKey||'Not yet today')}</strong></div>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div class="field"><label>Enable Daily Auto-Backup</label><label class="chk-pill"><input type="checkbox" id="ab_en" style="width:auto;" ${co.autoBackupEnabled!==false?'checked':''}> Enable Daily</label></div>
+        <div class="field"><label>Daily Custom Backup Time *</label><input type="time" id="ab_time" value="${esc(co.autoBackupDailyTime||'18:00')}"></div>
+        <div class="field"><label>Auto-Download .json Daily?</label><label class="chk-pill"><input type="checkbox" id="ab_dl" style="width:auto;" ${co.autoBackupAutoDownload!==false?'checked':''}> Auto-Download File</label></div>
+        <div class="field" style="justify-content:flex-end;"><button class="btn btn-sm" onclick="saveAutoBackupSettings()">💾 Save Backup Time</button></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;"><button class="btn btn-success" onclick="downloadBackup()">⬇ Manual Backup JSON</button><button class="btn btn-warn" onclick="createAutoBackupSnapshot(true);renderSettings();">📸 Snapshot Now</button><label class="btn btn-outline" style="cursor:pointer;">⬆ Restore<input type="file" accept=".json" style="display:none;" onchange="restoreBackup(event)"></label><button class="btn btn-danger" onclick="resetDemoData()">Reset Demo</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Snapshots (Last 5)</th><th>Restore</th></tr></thead><tbody>${autoList.map(a=>`<tr><td>${esc(a.ts)} (${Math.round(a.data.length/1024)} KB)</td><td><button class="btn btn-outline btn-sm" onclick="restoreAutoSnapshot('${a.id}')">↩ Restore</button></td></tr>`).join('')||'<tr><td colspan="2">None.</td></tr>'}</tbody></table></div>
+    </div>`;
   applyRolePresetInSettings($('nu_role')?.value||'Power User');
 }
 function saveSettings(){db.settings.companyName=$('s_name').value.trim();db.settings.ownerName=$('s_owner').value.trim();db.settings.linNo=$('s_lin').value.trim();db.settings.companyPhone=$('s_phone').value.trim();db.settings.ownerWhatsapp=$('s_wa').value.trim();db.settings.idValidity=$('s_valid').value.trim();db.settings.companyAddress=$('s_addr').value.trim();db.settings.pfPercent=Number($('s_pf').value||12);db.settings.esicPercent=Number($('s_esic').value||.75);db.settings.woPaid=$('s_woPaid').checked;db.settings.leavePaid=$('s_leavePaid').checked;saveState();alert('Settings Saved!');}
 function saveFirebaseConfig(){db.settings.firebaseEnabled=$('fb_en').checked;db.settings.firebaseProjectId=$('fb_pid').value.trim();db.settings.firebaseApiKey=$('fb_key').value.trim();db.settings.firebaseSyncRoom=$('fb_room').value.trim()||'teampay_main';saveState();alert('Firebase Config Saved!');}
-function saveAutoBackupSettings(){db.settings.autoBackupEnabled=$('ab_en').checked;db.settings.autoBackupHours=Math.max(1,Number($('ab_hrs').value||24));db.settings.autoBackupAutoDownload=$('ab_dl').checked;saveState();alert('Saved!');}
+function saveAutoBackupSettings(){db.settings.autoBackupEnabled=$('ab_en').checked;db.settings.autoBackupDailyTime=$('ab_time').value||'18:00';db.settings.autoBackupAutoDownload=$('ab_dl').checked;saveState();runAutoBackupCheck();renderSettings();alert(`Daily Auto-Backup saved for ${db.settings.autoBackupDailyTime}!`);}
 function restoreAutoSnapshot(id){const a=getAutoBackups().find(x=>x.id===id);if(!a||!confirm('Restore?'))return;db=JSON.parse(a.data);saveState();refreshCompanyFilter();renderCurrentView();alert('Restored!');}
-function addOfficeUser(ev){ev.preventDefault();const uname=$('nu_user').value.trim();if((db.users||[]).some(u=>u.username.toLowerCase()===uname.toLowerCase()))return alert('Username exists!');const isPower=$('nu_isPower').checked,mods=isPower?[...ALL_MODULE_KEYS]:[...document.querySelectorAll('.nu_mod:checked')].map(c=>c.value);db.users.push({id:'u_'+Date.now(),fullName:$('nu_name').value.trim(),role:$('nu_role').value,username:uname,password:$('nu_pass').value,isSuperAdmin:false,isAdmin:isPower,isPowerUser:isPower,canApproveRequests:$('nu_canApprove').checked||isPower,canViewArchivedEmps:$('nu_canArch').checked||isPower,allowDirectManualAtt:$('nu_canMan').checked||isPower,allowedModules:mods});saveState();renderSettings();}
+function addOfficeUser(ev){ev.preventDefault();const uname=$('nu_user').value.trim();if((db.users||[]).some(u=>u.username.toLowerCase()===uname.toLowerCase()))return alert('Username exists!');const isPower=$('nu_isPower').checked,mods=isPower?[...ALL_MODULE_KEYS]:[...document.querySelectorAll('.nu_mod:checked')].map(c=>c.value);db.users.push({id:'u_'+Date.now(),fullName:$('nu_name').value.trim(),role:$('nu_role').value,username:uname,password:$('nu_pass').value,isSuperAdmin:false,isAdmin:isPower,isPowerUser:isPower,allowLogin:true,canViewLoginSessions:$('nu_canSessions').checked||isPower,canApproveRequests:$('nu_canApprove').checked||isPower,canViewArchivedEmps:$('nu_canArch').checked||isPower,allowDirectManualAtt:$('nu_canMan').checked||isPower,allowedModules:mods});saveState();renderSettings();}
 function deleteOfficeUser(id){const u=db.users.find(x=>x.id===id);if(!u||u.isSuperAdmin)return alert('Protected Super Admin!');if(!confirm('Delete user?'))return;db.users=db.users.filter(x=>x.id!==id);saveState();renderSettings();}
-function quickLoginAsUser(id){const u=db.users.find(x=>x.id===id);if(!u||(u.isSuperAdmin&&!hasSuperAdminRights()))return;currentUser=u;sessionStorage.setItem('teampay_user',JSON.stringify(u));applyRoleAccess();switchView(ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'dashboard');}
+function quickLoginAsUser(id){const u=db.users.find(x=>x.id===id);if(!u||(u.isSuperAdmin&&!hasSuperAdminRights()))return;if(u.allowLogin===false)return alert('⛔ User login is currently disabled!');currentUser=u;sessionStorage.setItem('teampay_user',JSON.stringify(u));recordLoginSession(u);saveState();applyRoleAccess();switchView(ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'dashboard');}
 
 function renderManualView(){
   const roles=[
-    {r:'1. 🛡️ Guard (Mobile App / PWA)',cls:'badge',steps:['Chrome me site kholkar Add to Home Screen karein — app ban jayega.','Login karein (e.g. guard1 / 1234). Password bhulne par Forgot? se Admin/Power User ko alert bhejein.','Mobile GPS tab me Get Live GPS aur Selfie lekar Present mark karein.','Salary Slips, Duty Roster, Expense Claims submit aur Reminders/Chat dekh sakte hain.']},
+    {r:'1. 🛡️ Guard (Mobile App / PWA)',cls:'badge',steps:['Site kholte hi sabse pehle Secure Login Screen aayegi — background content hide rahega jab tak login na ho jaye.','Login karein (e.g. guard1 / 1234). Password bhulne par Forgot? se Admin/Power User ko alert bhejein.','Mobile GPS tab me Get Live GPS aur Selfie lekar Present mark karein (mark karte samay deductions bhi dikhenge).','Kaam khatam hone par topbar me 🚪 Logoff button se session logoff karein.']},
     {r:'2. 👮 Security Officer (SO / Supervisor)',cls:'badge-purple',steps:['Mobile GPS tab me SO Marking on Behalf tick karke kisi guard ka phone kharab hone par Reason + apna GPS + Photo ke saath Proxy Attendance lagayein.','Galat attendance lagne par Regularise button se Manager approval ke liye request bhejein.','Leave Approvals me Level-1 Supervisor Approval dein aur Training attendance mark karein.']},
-    {r:'3. 📋 Manual Attendance Operator',cls:'badge-green',steps:['Live & Manual Att. -> Manual Multi-Client tab kholein.','Ek saath kai Clients tick karein aur Role/Designation filter lagayein.','Bina kisi reason prompt ke direct 1-click P/A/WO/L/HD ya Bulk Mark Listed P karein.']},
-    {r:'4. 🗓️ Duty Roster Maker',cls:'badge-amber',steps:['Clients me Shift-Wise Fixed Strength aur Site GPS set karein.','Duty Roster me Auto-Shuffle Shifts dabayein — total strength ke andar shifts rotate hongi.','Multiple Relievers (+ Add) set karein aur Approved Leaves ko Sync to Att karein.']},
+    {r:'3. 📋 Manual Attendance Operator',cls:'badge-green',steps:['Live & Manual Att. -> Manual Multi-Client tab kholein.','Ek saath kai Clients tick karein aur Role/Designation filter lagayein.','Present mark karte time har employee ki Monthly Deductions (PF/ESIC/Advance/Training) row aur toast me dikhegi.']},
+    {r:'4. 🗓️ Duty Roster Maker',cls:'badge-amber',steps:['Clients me Fixed Shift Strength / Tender Shifts aur Short Site Name set karein.','Duty Roster me sirf Tender Strength me set kiye gaye shift time hi list honge.','Roster Grid / Print / Excel me Duty par Shift Name, Week Off par WO, aur Reliever par Short Site Name dikhega (No Emp Code).']},
     {r:'5. 👥 HR Manager',cls:'badge-green',steps:['Employees me naye staff add karein (Monthly / Daily / 30-Basis).','Training me 5 statuses (Present/Absent/WO/Leave/On Duty) mark karke Save Record karein (Absent deduction sirf Salary me aayega, Form B/C me nahi).','4 Forms (A-D), Salary Slips PDF, ID Cards, Offer/Relieving/Termination Letters & F&F banayein.']},
     {r:'6. 📦 Storekeeper',cls:'badge-amber',steps:['Security Stock -> Default Kit Template me new joinee items aur rate set karein.','Issue Kit & Generate Receipt se Auto Receipt No, Cash Closing Handover Name / Online Ref / Salary Ded / Boss Approval track karein.','Search Receipts & Date Report tab se Emp Name ya Receipt No se record aur Excel report nikalein.']},
     {r:'7. 💰 Accounts Team',cls:'badge',steps:['Salary & Payroll me 30/31 days salary check karke Bank UTR aur Excel sheet nikalein.','Invoices me Load Client Full Att. ya Load PO Qty (Strength x Days) se bill banayein aur GST/Payment track karein.','Expenses & Claims me Manager-Approved Staff Claims ko Mark Paid karke settle karein.']},
-    {r:'8. 👑 Power User & Super Admin / Owner',cls:'badge-red',steps:['Power User ke paas Super Admin jaisi saari powers hain: Password Reset Alerts, Regularisation Approval, Expense Claim Approval, Assignment Mgr Leave Approval, aur Ex-Employees Archive.','Bulk Archive / Resign se ex-employees active list se hat jate hain par unki poori history Power User dekh/restore kar sakte hain.','Super Admin (admin) ko koi Power User delete ya modify nahi kar sakta. Dashboard se Multi-Module Custom Date Excel Reports nikalein.']}
+    {r:'8. 👑 Power User & Super Admin / Owner',cls:'badge-red',steps:['🕵️ Logs module me Power User ko Active Login Sessions, Employee Login History, Force Logoff / Login Toggle aur Session Excel/Print Report generate karne ka full right hai.','Settings me Daily Auto-Backup ke liye custom time set karein — roz usi time par .json backup auto-download hoga.','Super Admin (admin) ko koi Power User delete ya modify nahi kar sakta.']}
   ];
   $('view-manual').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 style="margin:0;">📖 Complete Role-Wise Use Manual</h3><button class="btn btn-sm" onclick="printContent($('manualGridWrap').innerHTML,false)">🖨 Print</button></div><div id="manualGridWrap" class="grid-2">${roles.map(x=>`<div class="card" style="margin:0;border-left:4px solid var(--p);"><h4 style="margin:0 0 8px;"><span class="badge ${x.cls}">${esc(x.r)}</span></h4><ol style="margin:0;padding-left:18px;line-height:1.55;">${x.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`).join('')}</div></div>`;
 }
@@ -2042,13 +2367,17 @@ function printContent(html,landscape=false){$('print-page-style').textContent=`@
   const n=new Date(), ym=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
   $('globalMonth').value=ym; slipFromMonth=ym; slipToMonth=ym; selectedAttDate=n.toISOString().slice(0,10);
   updateLiveWatch(); setInterval(updateLiveWatch,1000);
-  runAutoBackupCheck(); setInterval(runAutoBackupCheck,60000);
+  setInterval(runAutoBackupCheck,30000);
+  setInterval(updateActiveSessionHeartbeat,30000);
   refreshCompanyFilter(); updateMonthBadge(); applyRoleAccess();
-  switchView(ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'dashboard');
-  setTimeout(()=>checkBirthdaysPopup(false),600);
-  if(db.settings.requireLogin&&!sessionStorage.getItem('teampay_user'))openLoginModal(true);
+
+  // Enforce login gate on every fresh open before showing any background content
+  if(!enforceAuthGate()){
+    switchView(ALL_MODULE_KEYS.find(k=>userHasAccess(k))||'dashboard');
+    runAutoBackupCheck();
+    setTimeout(()=>checkBirthdaysPopup(false),600);
+  }
 })();
 </script>
 </body>
 </html>
-```
